@@ -1,0 +1,9 @@
+name: RNET Bridge
+summary: An ESP32 bridge on a Russound RNET controller's RS-232 port, with a Home Assistant integration that turns each zone into a media player.
+status: shipped
+links: { repo: https://github.com/sirmeili/rnet-bridge }
+tags: [esp32, home-assistant, hacs, russound, rnet]
+stats:
+  - { value: 48 h, label: soak with 0 disconnects }    # source: docs/rnet-notes.md, Soak (48 h): 48.98 h, 0 resets, 0 disconnects
+  - { value: "2026.3+", label: Home Assistant versions tested in CI }  # source: .github/workflows/ci.yml, current HA and HA 2026.3 (hacs.json minimum)
+  - { value: 140, label: firmware unit tests }         # source: RUN_TEST cases in firmware/test/, run by `pio test -e native` in CI
