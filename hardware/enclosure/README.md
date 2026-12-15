@@ -34,7 +34,8 @@ openscad -D 'part="base"' -o base.stl rnet-bridge.scad
 | `lit_boot` | yes, with `lit_button` | Boot for the lit button. A PLP5 light pipe, cut to the length OpenSCAD echoes, is glued into it. Print wide end down. |
 | `lid_inlay` | optional | The lid text and LED labels as separate bodies, for a second-colour inlay. |
 | `test_front`, `test_back`, `test_lid_leds` | optional | Small slices for checking the RJ45, DB9, and light-pipe fit before a full print. |
-| `test_button_led` | optional | Everything for a lit-button test on one plate: `test_lit_base`, `test_lit_lid`, a `lit_boot`, and a board prop. See below. |
+| `test_button_led` | optional | Everything for a lit-button test on one plate: `test_lit_base`, `test_lit_lid`, a `lit_boot`, a board prop, and (with `lit_hub`) `test_hub_base` / `test_hub_lid`. See below. |
+| `test_hub_base`, `test_hub_lid` | optional | Short strips of the right wall and lid edge around the LED hub cradle, the same as in `test_button_led`. |
 | `test_lit_base`, `test_lit_lid` | optional | Matching ~32 mm sections of the base and lid around the lit button, the same as in `test_button_led`. |
 | `assembly`, `fit`, `inlay_check` | no | Previews with stand-in boards. |
 | `lid_asm`, `plunger_asm`, `g_*` | no | Parts in assembled position, for the viewer (`manifest.json`). |
@@ -74,6 +75,9 @@ openscad -D 'pipe_set="lit_button"' -D 'jig="polish"' -o jig_lit_button_polish.s
   lid's guide tube, so the lid still comes off without the LED. Its wires run down a groove in the wall to the
   floor. The planned LED is a Bambu Lab WS2812 RGB LED (KB003), with the wires soldered to the board and an
   IDC 0.8 mm 4-pin plug on the other end.
+- Optional, only with `lit_button`: a cradle for a Bambu Lab WS2812 LED Hub (XA006) (`lit_hub`), so the KB003
+  plugs into the hub and nothing needs soldering. A JST-SH 3-pin to Dupont cable runs from the hub to the
+  ESP32's header. See "LED hub" below.
 - Optional: two 12.7 mm hook-and-loop straps or zip ties through the floor slots for rail mounting
   (`strap_slots`). The flat bottom also suits adhesive strips. Screw tabs are available as `mount_ears`.
 
@@ -120,9 +124,27 @@ brim, or print it separately if your slicer struggles with a small part on a sha
 
 What it checks: the LED board fits the pocket, the wires lie in the slot and groove, the lid section drops over
 the LED without hitting it, light from the LED reaches the top of the pipe, and the pipe slides freely in its
-bore. For a click test, set the base slice and the prop on a flat surface, seat the ESP32 on the two rear pins, and put
+bore. With `lit_hub`, the hub strips check the hub's fit on its ledge and pin, and that the lid fingers hold it
+(lay the lid strip on the base strip's wall). For a click test, set the base slice and the prop on a flat surface, seat the ESP32 on the two rear pins, and put
 the prop's pin through the board's front mounting hole (by the RJ45). The board then sits level at its real
 height, and the lid section rests on the base slice's walls.
+
+### LED hub (XA006)
+
+With `lit_hub` (and `lit_button`), the hub sits flat against the inside of the right wall, between the RJ45 and
+the side vents, about 5 mm above the ESP32. Its LED sockets face into the case. The SH end points to the front
+wall, and the rounded end with the mounting hole points back toward the LED. It is well clear of the ESP32's
+antenna, which is at the other end of the board.
+
+- **Base:** a ledge under the hub's lower edge (chamfered underneath so it prints without support) and a pin
+  into its mounting hole. Neither reaches more than 2.2 mm from the wall, so the ESP32 still drops in past them.
+- **Lid:** two fingers. One covers the front of the rounded end, over the pin. The other caps the SH housing's top
+  and front. With the lid on, the hub can't come off the pin or lift. The SH end stays open for its cable.
+- **Fitting:** put the ESP32 in first. Then press the hub's hole onto the pin, sit its lower edge on the ledge,
+  plug in the LED and the SH cable, and fit the lid.
+
+The hub's sizes come from Bambu's STL (`hub_*` settings). `hub_y_front` and `hub_above_pcb` move it. Before
+moving it, check the ESP32's right edge under the new spot for tall parts.
 
 Before wiring it to the ESP32-POE-ISO (not part of the model, but needed for the firmware):
 

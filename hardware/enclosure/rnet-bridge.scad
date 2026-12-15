@@ -19,11 +19,11 @@
 //
 //  part = "base" | "lid" | "assembly" | "fit"
 //         | "test_front" | "test_back" | "test_lid_leds" | "test_lit_base" | "test_lit_lid"
-//         | "test_button_led"
+//         | "test_button_led" | "test_hub_base" | "test_hub_lid"
 //  Origin: outer front-left-bottom corner. X width, Y depth, Z up.
 // =====================================================================
 
-part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds, test_lit_base, test_lit_lid, test_button_led]
+part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds, test_lit_base, test_lit_lid, test_button_led, test_hub_base, test_hub_lid]
 
 /* [Features] */
 // Light pipes for status LEDs (ACT, LNK, PWR)
@@ -32,6 +32,8 @@ light_pipes = true;
 led_labels = true;
 // true = light the user button; false = normal plungers
 lit_button     = true;   
+// cradle on the right wall for a Bambu Lab WS2812 LED hub (XA006); only with lit_button
+lit_hub        = true;   
 // wire groove from the pocket down to the floor
 wire_groove       = true;
 button_guides    = true;
@@ -256,6 +258,25 @@ wire_exit_offset      = 0.0;
 wire_groove_offset     = 1.2;    
 // e.g. "WS2812_RGB_LED_with_IDC0.8_4PIN-KB003.stl" to preview the real board
 led_preview_stl      = "";     
+
+/* [LED hub (with lit_hub)] */
+// Bambu Lab WS2812 LED Hub (XA006): 28 x 6 mm board, 1.7 mm thick, 4 LED sockets on its face,
+// 3-pin SH1.0 input at one end, a 2.7 mm hole at the other (from Bambu's STL)
+hub_size      = [28.0, 6.0, 1.7];
+// face of the SH connector housing above the board's back (the deepest part)
+hub_depth     = 4.8;
+// mounting hole: diameter, and centre from the rounded end
+hub_hole_d    = 2.7;
+hub_hole_u    = 3.0;
+// bare board on the rounded end, before the first socket
+hub_tab_bare  = 6.9;
+// SH connector housing length at the other end
+hub_sh_len    = 3.8;
+// case y of the hub's SH end (it faces the front wall; the rounded end points back toward the LED)
+hub_y_front   = 34.6;
+// bottom edge of the hub above the ESP32's top face
+hub_above_pcb = 5.4;
+hub_clearance = 0.15;
 // ---------------------------------------------------------------------
 
 /* [Hidden] */
@@ -301,6 +322,16 @@ lit_pk_z0 = lit_led_height - lit_pk_h/2;
 lit_ex_y0 = lit_p[1] + wire_exit_offset - wire_exit_width/2;     // wide wire slot under the pocket
 lit_vy0   = min(lit_pk_y0, lit_ex_y0);                          // span the side vents must stay clear of
 lit_vy1   = max(lit_pk_y0 + lit_pk_w, lit_ex_y0 + wire_exit_width);
+use_hub   = lit_button && lit_hub;
+hub_z0    = pcb_top + hub_above_pcb;                  // hub bottom edge
+hub_y_tab = hub_y_front + hub_size[0];                // rounded end
+hub_x     = W - wall_thickness;                       // hub back sits on the wall's inner face
+if (use_hub) {
+    assert(hub_y_tab + 1 < joint_y[1] - 4, "LED hub runs into the middle lid screw pad");
+    assert(hub_x - 2.2 > esp_x0 + esp_w + 0.3, "hub ledge reaches over the ESP32's edge: the board couldn't go in");
+}
+hub_test_y0 = hub_y_front - 4;
+hub_test_y1 = hub_y_tab + 4;
 lit_test_y0 = esp_y0 + esp_holes[0][1] - 5;   // lit-button test slices: from just before the rear ESP pins...
 lit_test_y1 = lit_p[1] + 9;                     // ...to past the LED pocket
 lit_gap   = (W - wall_thickness + led_pocket_depth - lit_led_board[2]) - (lit_p[0] + lit_tube_outer_diameter/2);
@@ -375,6 +406,7 @@ module base() {
                 rbox([W, L, H]);
                 translate([wall_thickness, wall_thickness, floor_thickness]) rbox([inside_width, in_l, H], 1);
             }
+            if (use_hub) hub_cradle();
             // ESP standoffs + pins
             for (h = esp_holes) translate([each esp(h), 0]) {
                 cylinder(d=standoff_d, h=esp_z0);
@@ -515,6 +547,7 @@ module lid() {
                     translate([px, y - 4, -skirt_depth]) cube([skirt_thickness + screw_pad_thickness, 8, skirt_depth]);
                 }
             }
+            if (use_hub) hub_retainers();
             // ESP clamp posts
             for (h = esp_holes) translate([each esp(h), -pipe_boss_height*0 - post_len - preload])
                 cylinder(d=3.6, h=post_len + preload);
@@ -620,6 +653,54 @@ module slice(y0, y1) intersection() {
     children();
     translate([-20, y0, -40]) cube([W + 40, y1 - y0, H + 50]);   // reaches below the lid for its tubes and posts
 }
+
+// LED hub cradle, on the base's right wall. Nothing on the base reaches further than 2.2 mm from the wall,
+// so the ESP32 (3.5 mm from the wall) still drops in past it; the hub goes in after the board.
+module hub_cradle() {
+    c = hub_clearance;
+    // ledge under the hub's lower edge, with a 45-degree chamfer under it so it prints without support
+    hull() {
+        translate([hub_x - 2.2, hub_y_front - 0.5, hub_z0 - 1.2]) cube([2.2 + 0.01, hub_size[0] + 1, 1.2]);
+        translate([hub_x - 0.01, hub_y_front - 0.5, hub_z0 - 3.4]) cube([0.02, hub_size[0] + 1, 1]);
+    }
+    // pin into the hub's mounting hole, stopping just short of the board's face (the lid finger covers it)
+    translate([hub_x + 0.01, hub_y_tab - hub_hole_u, hub_z0 + hub_size[1]/2]) rotate([0, -90, 0]) {
+        cylinder(d=hub_hole_d - 2*c - 0.1, h=hub_size[2] - 0.5);
+        translate([0, 0, hub_size[2] - 0.5]) cylinder(d1=hub_hole_d - 2*c - 0.1, d2=hub_hole_d - 1.0, h=0.4);
+    }
+}
+
+// fingers on the lid that hold the hub on its pin and ledge once the lid is on
+module hub_retainers() {
+    c = hub_clearance;
+    zb = hub_z0 + 1 - H;                                 // finger tips, lid coordinates
+    // rounded end: a finger in front of the bare board (over the hole), up to the first socket
+    translate([hub_x - hub_size[2] - c - 1.6, hub_y_tab - hub_tab_bare + 0.4, zb])
+        cube([1.6, hub_tab_bare - 0.8, -zb + 0.01]);
+    // SH end: a block on top of the housing, with a finger down its front face. The cable end stays open.
+    translate([hub_x - hub_depth - c - 1.4, hub_y_front + 0.4, hub_z0 + hub_size[1] + c - H])
+        cube([hub_depth + c + 1.4 - fit_clearance, hub_sh_len - 0.8, H - hub_z0 - hub_size[1] - c + 0.01]);
+    translate([hub_x - hub_depth - c - 1.4, hub_y_front + 0.4, zb])
+        cube([1.4, hub_sh_len - 0.8, -zb + 0.01]);
+}
+
+module hub_preview() {           // stand-in for the hub: board, sockets, SH housing
+    color("magenta") translate([hub_x - hub_size[2], hub_y_front, hub_z0]) {
+        translate([0, 0, 0]) cube([hub_size[2], hub_size[0], hub_size[1]]);
+        for (i = [0:3]) translate([-2.65, hub_size[0] - hub_tab_bare - 2.4 - 4*i, 0.3]) cube([2.65, 2.4, hub_size[1] - 0.6]);
+        translate([-(hub_depth - hub_size[2]), 0, 0]) cube([hub_depth - hub_size[2], hub_sh_len, hub_size[1]]);
+    }
+}
+
+module slice_x(x0, x1) intersection() {
+    children();
+    translate([x0, -1, -40]) cube([x1 - x0, L + 2, H + 50]);
+}
+
+// short strips of the right wall and the lid edge around the LED hub, for a fit test
+module hub_test_base() translate([-(W - 12), -hub_test_y0, 0]) slice_x(W - 12, W + 1) slice(hub_test_y0, hub_test_y1) base();
+module hub_test_lid()  translate([-(W - 12), hub_test_y1, lid_thickness]) rotate([180, 0, 0])
+    slice_x(W - 12, W + 1) slice(hub_test_y0, hub_test_y1) lid();
 
 module board_prop() {           // stands in for the ESP32's front standoff and pin outside the test slice
     translate([-6, -6, 0]) cube([12, 12, floor_thickness]);
@@ -727,7 +808,13 @@ else if (part == "test_button_led") {   // everything to print for a lit-button 
         slice(lit_test_y0, lit_test_y1) lid();
     translate([2*W + 20, 8, lit_tube_gap - 0.5]) mirror([0, 0, 1]) lit_boot_shape();
     translate([2*W + 20, lt_len - 10, 0]) board_prop();
+    if (use_hub) translate([2*W + 32, 0, 0]) {
+        hub_test_base();
+        translate([16, 0, 0]) hub_test_lid();
+    }
 }
+else if (part == "test_hub_base") hub_test_base();
+else if (part == "test_hub_lid")  hub_test_lid();
 else if (part == "plunger")        // print 2, standing on the cap end, with a brim
     translate([0, 0, lid_thickness + plunger_height_above_lid - btn_z_sw]) mirror([0, 0, 1]) plunger_shape();
 else if (part == "lit_boot")     // print upside down: wide end on the bed
@@ -748,6 +835,7 @@ else if (part == "assembly") {
         } else color("orange") plunger_shape();
     }
     if (lit_button) lit_led_preview();
+    if (use_hub) hub_preview();
     color("silver") { lid_screws(0); lid_screws(1); }
 }
 // ---- pieces for the interactive viewer (assembly coordinates) ----
@@ -774,6 +862,9 @@ if (part == "screws_left_asm")  lid_screws(0);
 if (part == "screws_right_asm") lid_screws(1);
 if (part == "lit_button_led_asm") {
     if (lit_button) lit_led_preview();
+}
+if (part == "lit_hub_asm") {
+    if (use_hub) hub_preview();
 }
 if (part == "g_esp")  translate([esp_x0, esp_y0, esp_z0]) cube([esp_w, esp_l, pcb_t]);
 if (part == "g_espmod") translate([esp_x0 + 4.0, esp_y0 + esp_l - 25.5, pcb_top]) cube([18, 25.5, 3.1]);
