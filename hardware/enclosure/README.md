@@ -39,19 +39,26 @@ openscad -D 'part="base"' -o base.stl rnet-bridge.scad
 
 Exported STL/3MF files aren't committed. Generate them from the `.scad` file.
 
-### Light-pipe cutting jig
+### Light-pipe cutting jigs
 
 `light_pipe_jig.scad` is a separate model: a block that holds PLP5-2 light pipes so they can be cut and sanded
-to one length. `pipe_set` picks which pipes: `status` (3 holes, 20.9 mm, the PWR/LNK/ACT pipes) or `lit_button`
-(1 hole, 20.1 mm). These lengths are copied from `rnet-bridge.scad` (`pipe_body_length` and the lit-button cut
-length it echoes), so update the jig whenever those change. Push each pipe in from the top, flange into the recess. Saw the stub off just
-proud of the bottom face, then sand the ends flush on wet paper over a flat surface. The finished body length
-(flange underside to cut end) is `pipe_len`, which is also printed on the jig's front face. The usage steps are
-in the file header.
+to one length. Two settings pick the jig:
+
+- `pipe_set`: `status` (3 holes, 20.9 mm finished, the PWR/LNK/ACT pipes) or `lit_button` (1 hole, 20.1 mm).
+  These lengths are copied from `rnet-bridge.scad` (`pipe_body_length` and the lit-button cut length it
+  echoes), so update the jig whenever those change.
+- `jig`: `cut` or `polish`. The cut jig is `cut_allowance` (1 mm) longer. Saw the pipes flush with the cut
+  jig's bottom face, then move them to the polish jig and sand them flush with its bottom face on wet paper over
+  a flat surface. The polish jig sets the finished length.
+
+Each jig's front face is labelled `CUT` or `POL` with the body length it sets. The usage steps are in the file
+header.
 
 ```powershell
-openscad -D 'pipe_set="status"' -o jig_status.stl light_pipe_jig.scad
-openscad -D 'pipe_set="lit_button"' -o jig_lit_button.stl light_pipe_jig.scad
+openscad -D 'pipe_set="status"' -D 'jig="cut"' -o jig_status_cut.stl light_pipe_jig.scad
+openscad -D 'pipe_set="status"' -D 'jig="polish"' -o jig_status_polish.stl light_pipe_jig.scad
+openscad -D 'pipe_set="lit_button"' -D 'jig="cut"' -o jig_lit_button_cut.stl light_pipe_jig.scad
+openscad -D 'pipe_set="lit_button"' -D 'jig="polish"' -o jig_lit_button_polish.stl light_pipe_jig.scad
 ```
 
 ## Hardware
