@@ -95,10 +95,8 @@ The pocket and groove were first modelled from Bambu's STL. Measured on the part
 - [x] **Wires**: a flat bundle about 3.5 mm wide where they leave the board, twisting down to 0.67 mm. A 4 mm wide,
   3 mm tall slot under the pocket (`wire_exit_width`, `wire_exit_height`) takes the flat part and tapers into the
   1.2 mm groove (`wire_groove_width`, `wire_groove_depth`), which runs to the floor between two side vents.
-- [ ] **Wire exit position** → `wire_exit_offset`. Hold the board with the LED facing you and the wires hanging
-  down, as it sits in the wall. Measure how far the middle of the wire bundle is from the board's centre line,
-  left or right. Positive = toward the DB9 end of the case, which is your left when you look at the LED from
-  inside the case. 0 = centred (the current guess).
+- [x] **Wire exit position** → `wire_exit_offset` = 0: the wires leave the middle of the board's bottom edge.
+  (Positive would mean toward the DB9 end of the case, your left when you look at the LED from inside the case.)
 - [ ] **Light through the window**: with the boot and pipe fitted, check the colour is visible on top of the
   button, and adjust `lit_led_case_z` / `lit_window_d` if it's dim.
 

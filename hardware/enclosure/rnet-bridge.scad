@@ -249,7 +249,7 @@ wire_exit_width       = 4.0;
 // how far below the pocket the wide slot runs before narrowing to the groove
 wire_exit_height      = 3.0;
 // centre of the wires where they leave the board, from the LED centre, along the wall
-// (+ = toward the back wall, looking at the LED face)     <-- measure
+// (+ = toward the back wall, looking at the LED face); centred, checked on the part
 wire_exit_offset      = 0.0;
 // groove centre offset from the LED (lands between two vents)
 wire_groove_offset     = 1.2;    
