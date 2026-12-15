@@ -18,11 +18,11 @@
 //  - Flat bottom (mounting tabs optional, off by default) for Command strips.
 //
 //  part = "base" | "lid" | "assembly" | "fit"
-//         | "test_front" | "test_back" | "test_lid_leds"
+//         | "test_front" | "test_back" | "test_lid_leds" | "test_lit_base" | "test_lit_lid"
 //  Origin: outer front-left-bottom corner. X width, Y depth, Z up.
 // =====================================================================
 
-part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds]
+part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds, test_lit_base, test_lit_lid]
 
 /* [Features] */
 // Light pipes for status LEDs (ACT, LNK, PWR)
@@ -231,8 +231,8 @@ lit_boot_rim_diameter  = 6.0;
 lit_boot_floor      = 0.8;    
 
 // Bambu Lab WS2812 RGB LED (KB003), set into the inside of the right wall
-// width, height, thickness (from Bambu's STL)
-lit_led_board    = [6.0, 6.0, 2.91];  
+// width, height, thickness incl. LED and rear solder joints (measured on the part)
+lit_led_board    = [6.0, 6.0, 3.3];   
 // LED centre height above the bottom of the case
 lit_led_height   = 23.5;   
 // pocket depth into the 2 mm wall (leaves 0.6 mm)
@@ -241,8 +241,16 @@ led_pocket_depth = 1.4;
 led_pocket_clearance = 0.2;    
 // window in the guide tube, facing the LED
 led_window_diameter     = 3.0;    
-wire_groove_width     = 2.0;
+// twisted bundle measures 0.67 mm
+wire_groove_width     = 1.2;
 wire_groove_depth     = 1.0;
+// wires leave the board as a flat bundle 3.5 mm wide: a wider slot under the pocket takes it
+wire_exit_width       = 4.0;
+// how far below the pocket the wide slot runs before narrowing to the groove
+wire_exit_height      = 3.0;
+// centre of the wires where they leave the board, from the LED centre, along the wall
+// (+ = toward the back wall, looking at the LED face)     <-- measure
+wire_exit_offset      = 0.0;
 // groove centre offset from the LED (lands between two vents)
 wire_groove_offset     = 1.2;    
 // e.g. "WS2812_RGB_LED_with_IDC0.8_4PIN-KB003.stl" to preview the real board
@@ -289,11 +297,17 @@ lit_pk_w  = lit_led_board[0] + 2*led_pocket_clearance;   // pocket size along th
 lit_pk_h  = lit_led_board[1] + 2*led_pocket_clearance;   // pocket height (Z)
 lit_pk_y0 = lit_p[1] - lit_pk_w/2;
 lit_pk_z0 = lit_led_height - lit_pk_h/2;
+lit_ex_y0 = lit_p[1] + wire_exit_offset - wire_exit_width/2;     // wide wire slot under the pocket
+lit_vy0   = min(lit_pk_y0, lit_ex_y0);                          // span the side vents must stay clear of
+lit_vy1   = max(lit_pk_y0 + lit_pk_w, lit_ex_y0 + wire_exit_width);
+lit_test_y0 = esp_y0 + esp_holes[0][1] - 5;   // lit-button test slices: from just before the rear ESP pins...
+lit_test_y1 = lit_p[1] + 9;                     // ...to past the LED pocket
 lit_gap   = (W - wall_thickness + led_pocket_depth - lit_led_board[2]) - (lit_p[0] + lit_tube_outer_diameter/2);
 if (lit_button) {
     assert(lit_p[0] > W/2, "the wall LED only fits beside the user button (right wall)");
     echo(str("Lit button: cut the light pipe body to ", lit_pipe_len, " mm"));
     echo(str("Lit button: LED board to guide tube clearance ", lit_gap, " mm"));
+    assert(lit_gap > 0.3, "LED board hits the lid's guide tube: deepen led_pocket_depth or check lit_led_board");
 }
 
 function esp(p) = [esp_x0 + p[0], esp_y0 + p[1]];
@@ -404,9 +418,9 @@ module base() {
         if (strap_slots) for (c = strap_y) strap_cut(c);
         if (side_vents) for (s = [0, 1], i = [0:vent_count - 1]) {
             vy    = vent_start + i*6;
-            short = lit_button && s == 1 && vy + 2.2 > lit_pk_y0 - 0.5
-                                         && vy < lit_pk_y0 + lit_pk_w + 0.5;
-            vh    = short ? lit_pk_z0 - 1 - (floor_thickness + 4) : inside_height - 11;
+            short = lit_button && s == 1 && vy + 2.2 > lit_vy0 - 0.5
+                                         && vy < lit_vy1 + 0.5;
+            vh    = short ? lit_pk_z0 - wire_exit_height - 1 - (floor_thickness + 4) : inside_height - 11;
             translate([s ? W - wall_thickness - 1 : -1, vy, floor_thickness + 4])
                 rbox_x([wall_thickness + 2, 2.2, vh], 1.1);
         }
@@ -416,6 +430,14 @@ module base() {
             if (wire_groove)
                 translate([W - wall_thickness - 0.01, lit_p[1] + wire_groove_offset - wire_groove_width/2, floor_thickness])
                     cube([wire_groove_depth + 0.01, wire_groove_width, lit_pk_z0 - floor_thickness + 0.01]);
+            if (wire_groove)    // wide slot where the flat bundle leaves the board, tapering into the groove
+                hull() {
+                    translate([W - wall_thickness - 0.01, lit_ex_y0, lit_pk_z0 - wire_exit_height + 1])
+                        cube([wire_groove_depth + 0.01, wire_exit_width, wire_exit_height]);
+                    translate([W - wall_thickness - 0.01, lit_p[1] + wire_groove_offset - wire_groove_width/2,
+                               lit_pk_z0 - wire_exit_height - 1])
+                        cube([wire_groove_depth + 0.01, wire_groove_width, 0.01]);
+                }
         }
     }
 }
@@ -687,6 +709,10 @@ else if (part == "test_lid_leds")      // front 50 mm of the lid, print orientat
         lid();
         translate([-1, -1, -30]) cube([W + 2, 51, 40]);
     }
+else if (part == "test_lit_base")      // base section around the lit button: LED pocket, wire slot, rear ESP pins
+    translate([0, -lit_test_y0, 0]) slice(lit_test_y0, lit_test_y1) base();
+else if (part == "test_lit_lid")       // matching lid section: guide tube, LED window, flange recess; print orientation
+    translate([0, lit_test_y1, lid_thickness]) rotate([180, 0, 0]) slice(lit_test_y0, lit_test_y1) lid();
 else if (part == "plunger")        // print 2, standing on the cap end, with a brim
     translate([0, 0, lid_thickness + plunger_height_above_lid - btn_z_sw]) mirror([0, 0, 1]) plunger_shape();
 else if (part == "lit_boot")     // print upside down: wide end on the bed

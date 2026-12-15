@@ -34,6 +34,7 @@ openscad -D 'part="base"' -o base.stl rnet-bridge.scad
 | `lit_boot` | yes, with `lit_button` | Boot for the lit button. A PLP5 light pipe, cut to the length OpenSCAD echoes, is glued into it. Print wide end down. |
 | `lid_inlay` | optional | The lid text and LED labels as separate bodies, for a second-colour inlay. |
 | `test_front`, `test_back`, `test_lid_leds` | optional | Small slices for checking the RJ45, DB9, and light-pipe fit before a full print. |
+| `test_lit_base`, `test_lit_lid` | optional | Matching ~32 mm sections of the base and lid around the lit button, for testing the LED, wires, boot, and pipe without a full print. See below. |
 | `assembly`, `fit`, `inlay_check` | no | Previews with stand-in boards. |
 | `lid_asm`, `plunger_asm`, `g_*` | no | Parts in assembled position, for the viewer (`manifest.json`). |
 
@@ -87,18 +88,35 @@ boards, or print the test slices:
 
 ### Lit button LED (KB003)
 
-The pocket and groove were modelled from Bambu's STL and product photo, before the part was in hand.
-Once you have it:
+The pocket and groove were first modelled from Bambu's STL. Measured on the part (2026-12-15):
 
-- [ ] **Wire bundle diameter** (twisted, and flat where the wires leave the board) → `lit_groove_w`,
-  `lit_groove_d`. Keep `lit_groove_d` ≤ 1.2 so at least 0.8 mm of the 2 mm wall remains.
-- [ ] **Board thickness, including solder joints on the back** → `lit_led_board[2]`, `lit_pocket_depth`.
-  Re-render and check the echoed "LED board to guide tube clearance" is still above 0.
-- [ ] **Board width and height** → `lit_led_board[0]`, `lit_led_board[1]`.
-- [ ] **Wire exit position** along the board's bottom edge → `lit_groove_y`, so the groove lines up with
-  the wires and still falls between two side vents.
+- [x] **Board** 6 × 6 mm, 3.3 mm thick including the LED and the solder joints → `lit_led_board`. The echoed
+  "LED board to guide tube clearance" is now 0.49 mm (the model refuses to render below 0.3).
+- [x] **Wires**: a flat bundle about 3.5 mm wide where they leave the board, twisting down to 0.67 mm. A 4 mm wide,
+  3 mm tall slot under the pocket (`wire_exit_width`, `wire_exit_height`) takes the flat part and tapers into the
+  1.2 mm groove (`wire_groove_width`, `wire_groove_depth`), which runs to the floor between two side vents.
+- [ ] **Wire exit position** → `wire_exit_offset`. Hold the board with the LED facing you and the wires hanging
+  down, as it sits in the wall. Measure how far the middle of the wire bundle is from the board's centre line,
+  left or right. Positive = toward the DB9 end of the case, which is your left when you look at the LED from
+  inside the case. 0 = centred (the current guess).
 - [ ] **Light through the window**: with the boot and pipe fitted, check the colour is visible on top of the
   button, and adjust `lit_led_case_z` / `lit_window_d` if it's dim.
+
+#### Test print
+
+`test_lit_base` and `test_lit_lid` cut the base and lid from just in front of the ESP32's two rear locating pins
+to just past the LED pocket. Print both (the lid section is already flipped), plus one `lit_boot` and a pipe cut
+with the `lit_button` jigs.
+
+```powershell
+openscad -D 'part="test_lit_base"' -o test_lit_base.stl rnet-bridge.scad
+openscad -D 'part="test_lit_lid"' -o test_lit_lid.stl rnet-bridge.scad
+```
+
+What it checks: the LED board fits the pocket, the wires lie in the slot and groove, the lid section drops over
+the LED without hitting it, light from the LED reaches the top of the pipe, and the pipe slides freely in its
+bore. For a rough click test, seat the ESP32 on the two rear pins and prop its front end up 5 mm (the standoff
+height) so it sits level. The front pin and standoff aren't in the slice.
 
 Before wiring it to the ESP32-POE-ISO (not part of the model, but needed for the firmware):
 
@@ -107,4 +125,4 @@ Before wiring it to the ESP32-POE-ISO (not part of the model, but needed for the
 - [ ] **Supply voltage** the KB003 needs (3.3 V or 5 V). With a 5 V supply, check the LED accepts the ESP32's
   3.3 V data signal.
 - [ ] **Connector**: the 0.8 mm plug doesn't fit the board's 2.54 mm EXT header. Cut it off and crimp
-  Dupont pins, or use an adapter.
+  Dupont pins, or use an adapter or the WS2812 hub. See `docs/plans/status-led.md`.
