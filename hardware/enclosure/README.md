@@ -41,14 +41,17 @@ Exported STL/3MF files aren't committed. Generate them from the `.scad` file.
 
 ### Light-pipe cutting jig
 
-`light_pipe_jig.scad` is a separate model: a block that holds PLP5-2 light pipes (four by default) so they can
-be cut and sanded to one length. Push each pipe in from the top, flange into the recess. Saw the stub off just
+`light_pipe_jig.scad` is a separate model: a block that holds PLP5-2 light pipes so they can be cut and sanded
+to one length. `pipe_set` picks which pipes: `status` (3 holes, 20.9 mm, the PWR/LNK/ACT pipes) or `lit_button`
+(1 hole, 20.1 mm). These lengths are copied from `rnet-bridge.scad` (`pipe_body_length` and the lit-button cut
+length it echoes), so update the jig whenever those change. Push each pipe in from the top, flange into the recess. Saw the stub off just
 proud of the bottom face, then sand the ends flush on wet paper over a flat surface. The finished body length
 (flange underside to cut end) is `pipe_len`, which is also printed on the jig's front face. The usage steps are
 in the file header.
 
 ```powershell
-openscad -D 'pipe_len=15.9' -o light_pipe_jig.stl light_pipe_jig.scad
+openscad -D 'pipe_set="status"' -o jig_status.stl light_pipe_jig.scad
+openscad -D 'pipe_set="lit_button"' -o jig_lit_button.stl light_pipe_jig.scad
 ```
 
 ## Hardware

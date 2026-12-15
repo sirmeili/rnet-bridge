@@ -15,8 +15,12 @@
 //  Result: body length (flange underside to cut end) = pipe_len.
 // =====================================================================
 
-pipe_len     = 15.9;    // finished body length (PLP5-2-625 equivalent)
-n_pipes      = 4;
+// Which pipes to cut. Lengths match rnet-bridge.scad: keep them in sync when the enclosure changes.
+pipe_set     = "status"; // [status, lit_button]
+status_len   = 20.9;    // PWR/LNK/ACT pipes: pipe_body_length in rnet-bridge.scad
+lit_len      = 20.1;    // lit button pipe: the "cut the light pipe body to" echo of rnet-bridge.scad
+pipe_len     = pipe_set == "lit_button" ? lit_len : status_len;   // finished body length
+n_pipes      = pipe_set == "lit_button" ? 1 : 3;
 pitch        = 10;      // spacing between holes
 
 hole_d       = 4.1;     // body 3.9, ribs 4.0 -> ribs just snug when printed
@@ -27,9 +31,11 @@ end_margin   = 7;
 depth        = 16;      // front-to-back
 label        = true;
 
+function hole_x(i) = W/2 + (i - (n_pipes - 1)/2)*pitch;   // holes centred
+
 $fn = 64;
 
-W = (n_pipes - 1)*pitch + 2*end_margin;
+W = max((n_pipes - 1)*pitch + 2*end_margin, 24);   // min width fits the label
 H = pipe_len + flange_seat;     // flange underside sits pipe_len above the bottom
 
 echo(str("Jig: ", W, " x ", depth, " x ", H, " mm, finished pipe body = ", pipe_len, " mm"));
@@ -41,7 +47,7 @@ module cbox(s, c) {             // box with chamfered vertical edges
 
 difference() {
     cbox([W, depth, H], 1.5);
-    for (i = [0:n_pipes - 1]) translate([end_margin + i*pitch, depth/2, 0]) {
+    for (i = [0:n_pipes - 1]) translate([hole_x(i), depth/2, 0]) {
         // body hole (no chamfer at the bottom: the face supports the cut end while sanding)
         translate([0, 0, -1]) cylinder(d=hole_d, h=H + 2);
         // flange seat
@@ -57,7 +63,7 @@ difference() {
 // preview with pipes in place (not for printing)
 show_pipes = false;
 if (show_pipes) for (i = [0:n_pipes - 1])
-    color("lightblue", 0.7) translate([end_margin + i*pitch, depth/2, H - flange_seat]) {
+    color("lightblue", 0.7) translate([hole_x(i), depth/2, H - flange_seat]) {
         translate([0, 0, -pipe_len - 14]) cylinder(d=3.9, h=pipe_len + 14);
         cylinder(d=5.0, h=0.6);
         translate([0, 0, 0.6]) scale([1, 1, 0.28]) sphere(d=5.0);
