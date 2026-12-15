@@ -34,7 +34,8 @@ openscad -D 'part="base"' -o base.stl rnet-bridge.scad
 | `lit_boot` | yes, with `lit_button` | Boot for the lit button. A PLP5 light pipe, cut to the length OpenSCAD echoes, is glued into it. Print wide end down. |
 | `lid_inlay` | optional | The lid text and LED labels as separate bodies, for a second-colour inlay. |
 | `test_front`, `test_back`, `test_lid_leds` | optional | Small slices for checking the RJ45, DB9, and light-pipe fit before a full print. |
-| `test_lit_base`, `test_lit_lid` | optional | Matching ~32 mm sections of the base and lid around the lit button, for testing the LED, wires, boot, and pipe without a full print. See below. |
+| `test_button_led` | optional | Everything for a lit-button test on one plate: `test_lit_base`, `test_lit_lid`, a `lit_boot`, and a board prop. See below. |
+| `test_lit_base`, `test_lit_lid` | optional | Matching ~32 mm sections of the base and lid around the lit button, the same as in `test_button_led`. |
 | `assembly`, `fit`, `inlay_check` | no | Previews with stand-in boards. |
 | `lid_asm`, `plunger_asm`, `g_*` | no | Parts in assembled position, for the viewer (`manifest.json`). |
 
@@ -102,19 +103,26 @@ The pocket and groove were first modelled from Bambu's STL. Measured on the part
 
 #### Test print
 
-`test_lit_base` and `test_lit_lid` cut the base and lid from just in front of the ESP32's two rear locating pins
-to just past the LED pocket. Print both (the lid section is already flipped), plus one `lit_boot` and a pipe cut
-with the `lit_button` jigs.
+`test_button_led` puts everything for the test on one plate, already in print orientation:
+
+- `test_lit_base`: the base from just in front of the ESP32's two rear locating pins to just past the LED pocket.
+- `test_lit_lid`: the matching lid section, with both button guide tubes.
+- `lit_boot`: wide end down.
+- A board prop: a standoff and pin on a small foot, standing in for the ESP32's front standoff, which is outside
+  the slice.
 
 ```powershell
-openscad -D 'part="test_lit_base"' -o test_lit_base.stl rnet-bridge.scad
-openscad -D 'part="test_lit_lid"' -o test_lit_lid.stl rnet-bridge.scad
+openscad -D 'part="test_button_led"' -o test_button_led.stl rnet-bridge.scad
 ```
+
+The pipe comes from the `lit_button` cut and polish jigs (above), which are a separate file. Print the boot with a
+brim, or print it separately if your slicer struggles with a small part on a shared plate.
 
 What it checks: the LED board fits the pocket, the wires lie in the slot and groove, the lid section drops over
 the LED without hitting it, light from the LED reaches the top of the pipe, and the pipe slides freely in its
-bore. For a rough click test, seat the ESP32 on the two rear pins and prop its front end up 5 mm (the standoff
-height) so it sits level. The front pin and standoff aren't in the slice.
+bore. For a click test, set the base slice and the prop on a flat surface, seat the ESP32 on the two rear pins, and put
+the prop's pin through the board's front mounting hole (by the RJ45). The board then sits level at its real
+height, and the lid section rests on the base slice's walls.
 
 Before wiring it to the ESP32-POE-ISO (not part of the model, but needed for the firmware):
 

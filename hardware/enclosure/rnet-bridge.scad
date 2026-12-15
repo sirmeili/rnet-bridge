@@ -19,10 +19,11 @@
 //
 //  part = "base" | "lid" | "assembly" | "fit"
 //         | "test_front" | "test_back" | "test_lid_leds" | "test_lit_base" | "test_lit_lid"
+//         | "test_button_led"
 //  Origin: outer front-left-bottom corner. X width, Y depth, Z up.
 // =====================================================================
 
-part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds, test_lit_base, test_lit_lid]
+part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds, test_lit_base, test_lit_lid, test_button_led]
 
 /* [Features] */
 // Light pipes for status LEDs (ACT, LNK, PWR)
@@ -617,7 +618,13 @@ module ghosts() {
 
 module slice(y0, y1) intersection() {
     children();
-    translate([-20, y0, -1]) cube([W + 40, y1 - y0, H + 10]);
+    translate([-20, y0, -40]) cube([W + 40, y1 - y0, H + 50]);   // reaches below the lid for its tubes and posts
+}
+
+module board_prop() {           // stands in for the ESP32's front standoff and pin outside the test slice
+    translate([-6, -6, 0]) cube([12, 12, floor_thickness]);
+    cylinder(d=standoff_d, h=esp_z0);
+    cylinder(d=pin_d, h=esp_z0 + pcb_t - 0.1);
 }
 
 module plunger_shape() {        // tip at z = 0, cap at the top
@@ -713,6 +720,14 @@ else if (part == "test_lit_base")      // base section around the lit button: LE
     translate([0, -lit_test_y0, 0]) slice(lit_test_y0, lit_test_y1) base();
 else if (part == "test_lit_lid")       // matching lid section: guide tube, LED window, flange recess; print orientation
     translate([0, lit_test_y1, lid_thickness]) rotate([180, 0, 0]) slice(lit_test_y0, lit_test_y1) lid();
+else if (part == "test_button_led") {   // everything to print for a lit-button test, laid out on one plate
+    lt_len = lit_test_y1 - lit_test_y0;
+    translate([0, -lit_test_y0, 0]) slice(lit_test_y0, lit_test_y1) base();
+    translate([W + 8, lit_test_y1 - lit_test_y0, lid_thickness]) rotate([180, 0, 0]) translate([0, -lit_test_y0, 0])
+        slice(lit_test_y0, lit_test_y1) lid();
+    translate([2*W + 20, 8, lit_tube_gap - 0.5]) mirror([0, 0, 1]) lit_boot_shape();
+    translate([2*W + 20, lt_len - 10, 0]) board_prop();
+}
 else if (part == "plunger")        // print 2, standing on the cap end, with a brim
     translate([0, 0, lid_thickness + plunger_height_above_lid - btn_z_sw]) mirror([0, 0, 1]) plunger_shape();
 else if (part == "lit_boot")     // print upside down: wide end on the bed
