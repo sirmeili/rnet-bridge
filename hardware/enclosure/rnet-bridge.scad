@@ -688,6 +688,14 @@ module lit_rails() {
             translate([lit_lip_x0, yl, z0]) cube([lit_rail_lip, wl, H - z0 - 1.7]);
             translate([lit_lip_x0, s ? yl + wl - 0.01 : yl, H - 0.21]) cube([lit_rail_lip, 0.01, 0.01]);
         }
+        // 45° chamfer under the rail and lip, back to the wall, so neither starts as an overhang
+        d  = lit_wall - lit_lip_x0;
+        y0 = min(yo, yl);
+        y1 = max(yo + lit_rail_width, yl + wl);
+        hull() {
+            translate([lit_lip_x0, y0, z0 - 0.01]) cube([d + 0.01, y1 - y0, 0.01]);
+            translate([lit_wall - 0.01, y0, z0 - d]) cube([0.02, y1 - y0, 0.01]);
+        }
     }
 }
 
