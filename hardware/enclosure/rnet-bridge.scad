@@ -236,6 +236,16 @@ lit_boot_floor      = 0.8;
 // Bambu Lab WS2812 RGB LED (KB003), set into the inside of the right wall
 // width, height, thickness incl. LED and rear solder joints (measured on the part)
 lit_led_board    = [6.0, 6.0, 3.3];   
+// board plus the solder joints on its back (the LED package makes up the rest)
+lit_led_pcb      = 1.75;
+// bare board on each side of the LED package, front face
+lit_led_margin   = 1.0;
+// slide-down rails: the board drops in from the top of the wall, lips hold its edges, a lid tongue holds it down
+lit_led_rails    = true;
+// how far the rail lips reach over the board's edges
+lit_rail_overlap = 0.6;
+lit_rail_width   = 1.0;
+lit_rail_lip     = 0.6;   // lip thickness
 // LED centre height above the bottom of the case
 lit_led_height   = 23.5;   
 // pocket depth into the 2 mm wall (leaves 0.6 mm)
@@ -334,12 +344,20 @@ hub_test_y0 = hub_y_front - 4;
 hub_test_y1 = hub_y_tab + 4;
 lit_test_y0 = esp_y0 + esp_holes[0][1] - 5;   // lit-button test slices: from just before the rear ESP pins...
 lit_test_y1 = lit_p[1] + 9;                     // ...to past the LED pocket
+lit_wall  = W - wall_thickness;                                     // inner face of the right wall
+lit_pcb_proud = lit_led_pcb - led_pocket_depth;                     // board face in front of the wall
+lit_lip_x0 = lit_wall - lit_pcb_proud - 0.15 - lit_rail_lip;        // rail front face
+lit_notch_w = lit_pk_w + 1 + (lit_led_rails ? 2*lit_rail_width + 1 : 0);   // lid skirt notch at the LED
 lit_gap   = (W - wall_thickness + led_pocket_depth - lit_led_board[2]) - (lit_p[0] + lit_tube_outer_diameter/2);
 if (lit_button) {
     assert(lit_p[0] > W/2, "the wall LED only fits beside the user button (right wall)");
     echo(str("Lit button: cut the light pipe body to ", lit_pipe_len, " mm"));
     echo(str("Lit button: LED board to guide tube clearance ", lit_gap, " mm"));
     assert(lit_gap > 0.3, "LED board hits the lid's guide tube: deepen led_pocket_depth or check lit_led_board");
+    if (lit_led_rails) {
+        assert(lit_pcb_proud > 0, "LED board sits below the wall face: the rail lips have nothing to hold");
+        assert(lit_rail_overlap <= lit_led_margin - led_pocket_clearance - 0.2, "rail lips would cover the LED package");
+    }
 }
 
 function esp(p) = [esp_x0 + p[0], esp_y0 + p[1]];
@@ -407,6 +425,7 @@ module base() {
                 translate([wall_thickness, wall_thickness, floor_thickness]) rbox([inside_width, in_l, H], 1);
             }
             if (use_hub) hub_cradle();
+            if (lit_button && lit_led_rails) lit_rails();
             // ESP standoffs + pins
             for (h = esp_holes) translate([each esp(h), 0]) {
                 cylinder(d=standoff_d, h=esp_z0);
@@ -459,7 +478,7 @@ module base() {
         }
         if (lit_button) {
             translate([W - wall_thickness - 0.01, lit_pk_y0, lit_pk_z0])
-                cube([led_pocket_depth + 0.01, lit_pk_w, lit_pk_h]);
+                cube([led_pocket_depth + 0.01, lit_pk_w, lit_led_rails ? H - lit_pk_z0 + 1 : lit_pk_h]);   // + slide-in channel
             if (wire_groove)
                 translate([W - wall_thickness - 0.01, lit_p[1] + wire_groove_offset - wire_groove_width/2, floor_thickness])
                     cube([wire_groove_depth + 0.01, wire_groove_width, lit_pk_z0 - floor_thickness + 0.01]);
@@ -538,9 +557,9 @@ module lid() {
                     if (light_pipes && s == 0)
                         translate([x - 1, pipe_ymin - pipe_boss_diameter/2 - 0.5, -skirt_depth - 1])
                             cube([skirt_thickness + 2, pipe_ymax - pipe_ymin + pipe_boss_diameter + 1, skirt_depth + 1]);
-                    if (lit_button && s == 1)          // room for the wall LED board
-                        translate([x - 1, lit_pk_y0 - 0.5, -skirt_depth - 1])
-                            cube([skirt_thickness + 2, lit_pk_w + 1, skirt_depth + 1]);
+                    if (lit_button && s == 1)          // room for the wall LED board (and its rails)
+                        translate([x - 1, lit_p[1] - lit_notch_w/2, -skirt_depth - 1])
+                            cube([skirt_thickness + 2, lit_notch_w, skirt_depth + 1]);
                 }
                 for (y = joint_y) {
                     px = s ? W - wall_thickness - fit_clearance - skirt_thickness - screw_pad_thickness : wall_thickness + fit_clearance;
@@ -548,6 +567,7 @@ module lid() {
                 }
             }
             if (use_hub) hub_retainers();
+            if (lit_button && lit_led_rails) lit_tongue();
             // ESP clamp posts
             for (h = esp_holes) translate([each esp(h), -pipe_boss_height*0 - post_len - preload])
                 cylinder(d=3.6, h=post_len + preload);
@@ -652,6 +672,30 @@ module ghosts() {
 module slice(y0, y1) intersection() {
     children();
     translate([-20, y0, -40]) cube([W + 40, y1 - y0, H + 50]);   // reaches below the lid for its tubes and posts
+}
+
+// Slide-down rails beside the LED pocket. The board drops in from the top of the wall, down a channel cut
+// into the wall; the lips hold the bare edges of its face (beside the LED package).
+module lit_rails() {
+    z0 = lit_pk_z0;
+    for (s = [0, 1]) {
+        yo = s ? lit_pk_y0 + lit_pk_w : lit_pk_y0 - lit_rail_width;          // rail post, outside the pocket
+        yl = s ? lit_pk_y0 + lit_pk_w - led_pocket_clearance - lit_rail_overlap : lit_pk_y0;
+        wl = led_pocket_clearance + lit_rail_overlap;
+        translate([lit_lip_x0, yo, z0]) cube([lit_wall - lit_lip_x0 + 0.01, lit_rail_width, H - z0 - 0.2]);   // 0.2 below the lid
+        // lip, tapered at the top so the board finds its way in
+        hull() {
+            translate([lit_lip_x0, yl, z0]) cube([lit_rail_lip, wl, H - z0 - 1.7]);
+            translate([lit_lip_x0, s ? yl + wl - 0.01 : yl, H - 0.21]) cube([lit_rail_lip, 0.01, 0.01]);
+        }
+    }
+}
+
+// tongue on the lid that slides down the channel and holds the LED board down in its pocket
+module lit_tongue() {
+    zb = lit_pk_z0 + lit_led_board[1] + 0.1 - H;                // just above the board's top edge, lid coords
+    translate([lit_wall - lit_pcb_proud, lit_pk_y0 + 0.15, zb])
+        cube([lit_pcb_proud + led_pocket_depth - 0.15, lit_pk_w - 0.3, -zb + 0.01]);
 }
 
 // LED hub cradle, on the base's right wall. Nothing on the base reaches further than 2.2 mm from the wall,

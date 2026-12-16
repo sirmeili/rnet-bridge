@@ -95,7 +95,9 @@ boards, or print the test slices:
 
 The pocket and groove were first modelled from Bambu's STL. Measured on the part (2026-12-15):
 
-- [x] **Board** 6 × 6 mm, 3.3 mm thick including the LED and the solder joints → `lit_led_board`. The echoed
+- [x] **Board** 6 × 6 mm, 3.3 mm thick including the LED and the solder joints → `lit_led_board`. The board plus
+  its rear solder joints is 1.75 mm (`lit_led_pcb`), and the LED package is 1 mm in from each side edge
+  (`lit_led_margin`). The echoed
   "LED board to guide tube clearance" is now 0.49 mm (the model refuses to render below 0.3).
 - [x] **Wires**: a flat bundle about 3.5 mm wide where they leave the board, twisting down to 0.67 mm. A 4 mm wide,
   3 mm tall slot under the pocket (`wire_exit_width`, `wire_exit_height`) takes the flat part and tapers into the
@@ -104,6 +106,21 @@ The pocket and groove were first modelled from Bambu's STL. Measured on the part
   (Positive would mean toward the DB9 end of the case, your left when you look at the LED from inside the case.)
 - [ ] **Light through the window**: with the boot and pipe fitted, check the colour is visible on top of the
   button, and adjust `lit_led_case_z` / `lit_window_d` if it's dim.
+
+#### Holding the LED (`lit_led_rails`)
+
+The LED board slides down into its pocket from the top of the wall, so nothing presses on it:
+
+- A channel runs from the top of the wall down into the pocket, the width of the board.
+- Two rails beside it have lips that reach 0.6 mm over the bare edges of the board's face (`lit_rail_overlap`),
+  clear of the LED package. The lips taper at the top to guide the board in. The board's face stands 0.35 mm
+  proud of the wall, and the lips sit 0.15 mm in front of it.
+- A tongue on the lid fills the channel and stops 0.1 mm above the board's top edge, so the board can't ride up.
+  The lid's edge strip has a wider notch for the rails.
+- **Fitting:** feed the wires down the channel first (they go into the wire slot below the pocket), then slide
+  the board down, face out, until it sits on the bottom of the pocket.
+
+With `lit_led_rails = false`, the pocket is a plain recess, as before.
 
 #### Test print
 
