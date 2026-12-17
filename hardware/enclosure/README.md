@@ -36,6 +36,7 @@ openscad -D 'part="base"' -o base.stl rnet-bridge.scad
 | `test_front`, `test_back`, `test_lid_leds` | optional | Small slices for checking the RJ45, DB9, and light-pipe fit before a full print. |
 | `test_button_led` | optional | Everything for a lit-button test on one plate: `test_lit_base`, `test_lit_lid`, a `lit_boot`, a board prop, and (with `lit_hub`) `test_hub_base` / `test_hub_lid`. See below. |
 | `test_hub_base`, `test_hub_lid` | optional | Short strips of the right wall and lid edge around the LED hub cradle, the same as in `test_button_led`. |
+| `test_led_slot` | optional | Just the LED slot (pocket, rails, wire slot) on a small foot plate, for tuning `lit_slot_trim`. |
 | `test_lit_base`, `test_lit_lid` | optional | Matching ~32 mm sections of the base and lid around the lit button, the same as in `test_button_led`. |
 | `assembly`, `fit`, `inlay_check` | no | Previews with stand-in boards. |
 | `lid_asm`, `plunger_asm`, `g_*` | no | Parts in assembled position, for the viewer (`manifest.json`). |
@@ -121,8 +122,11 @@ The LED board slides down into its pocket from the top of the wall, so nothing p
   The lid's edge strip has a wider notch for the rails.
 - **Fitting:** feed the wires down the channel first (they go into the wire slot below the pocket), then slide
   the board down, face out, until it sits on the bottom of the pocket.
-- The first print let the board rock about 0.5 mm front to back, so the back of the pocket now comes 0.5 mm
-  forward (`lit_slot_trim`), leaving a 1.4 mm slot between it and the lips. The lips don't move.
+- The back of the pocket comes forward by `lit_slot_trim` to take up the board's play front to back; the lips
+  don't move. With no trim the board rocked about 0.5 mm, and a 0.5 mm trim was too tight, so it's now 0.4 mm,
+  leaving a 1.5 mm slot between the pocket back and the lips.
+- To tune it, print `test_led_slot`: just this piece of the wall (pocket, rails, wire slot) on a foot plate, 8 × 14.4 mm
+  and 14.7 mm tall. Slide the LED board in to check the fit.
 - Underneath, the rails and lips have 45° chamfers back to the wall, so they print without supports.
 
 With `lit_led_rails = false`, the pocket is a plain recess, as before.

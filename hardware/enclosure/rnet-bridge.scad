@@ -19,11 +19,11 @@
 //
 //  part = "base" | "lid" | "assembly" | "fit"
 //         | "test_front" | "test_back" | "test_lid_leds" | "test_lit_base" | "test_lit_lid"
-//         | "test_button_led" | "test_hub_base" | "test_hub_lid"
+//         | "test_button_led" | "test_led_slot" | "test_hub_base" | "test_hub_lid"
 //  Origin: outer front-left-bottom corner. X width, Y depth, Z up.
 // =====================================================================
 
-part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds, test_lit_base, test_lit_lid, test_button_led, test_hub_base, test_hub_lid]
+part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds, test_lit_base, test_lit_lid, test_button_led, test_led_slot, test_hub_base, test_hub_lid]
 
 /* [Features] */
 // Light pipes for status LEDs (ACT, LNK, PWR)
@@ -246,8 +246,9 @@ lit_led_rails    = true;
 lit_rail_overlap = 0.6;
 lit_rail_width   = 1.0;
 lit_rail_lip     = 0.6;   // lip thickness
-// the first print was 0.5 mm loose front to back: the back of the pocket comes this far forward (the lips stay put)
-lit_slot_trim    = 0.5;
+// the back of the pocket comes this far forward to take up the slot's play front to back (the lips stay put).
+// Prints so far: 0 was 0.5 mm loose, 0.5 too tight.
+lit_slot_trim    = 0.4;
 // LED centre height above the bottom of the case
 lit_led_height   = 23.5;   
 // pocket depth into the 2 mm wall (leaves 0.6 mm)
@@ -752,6 +753,22 @@ module hub_preview() {           // stand-in for the hub: board, sockets, SH hou
     }
 }
 
+// Just the LED slot: a short piece of the right wall with the pocket, rails and wire slot, standing on a foot
+// plate. Quick to reprint while tuning lit_slot_trim; slide the LED board in to check the fit.
+module led_slot_test() {
+    x0 = W - 8;
+    y0 = lit_pk_y0 - lit_rail_width - 3;
+    y1 = lit_pk_y0 + lit_pk_w + lit_rail_width + 3;
+    z0 = lit_pk_z0 - 4;
+    translate([-x0, -y0, -z0]) {
+        intersection() {
+            base();
+            translate([x0, y0, z0]) cube([W - x0 + 1, y1 - y0, H - z0 + 1]);
+        }
+        translate([x0, y0, z0]) cube([W - x0, y1 - y0, 1.2]);    // foot plate
+    }
+}
+
 module slice_x(x0, x1) intersection() {
     children();
     translate([x0, -1, -40]) cube([x1 - x0, L + 2, H + 50]);
@@ -873,6 +890,7 @@ else if (part == "test_button_led") {   // everything to print for a lit-button 
         translate([16, 0, 0]) hub_test_lid();
     }
 }
+else if (part == "test_led_slot") led_slot_test();
 else if (part == "test_hub_base") hub_test_base();
 else if (part == "test_hub_lid")  hub_test_lid();
 else if (part == "plunger")        // print 2, standing on the cap end, with a brim
