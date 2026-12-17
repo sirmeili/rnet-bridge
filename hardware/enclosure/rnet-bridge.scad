@@ -247,8 +247,8 @@ lit_rail_overlap = 0.6;
 lit_rail_width   = 1.0;
 lit_rail_lip     = 0.6;   // lip thickness
 // the back of the pocket comes this far forward to take up the slot's play front to back (the lips stay put).
-// Prints so far: 0 was 0.5 mm loose, 0.5 too tight.
-lit_slot_trim    = 0.4;
+// Prints: 0 was 0.5 mm loose, 0.5 and 0.4 too tight, 0.3 a good fit.
+lit_slot_trim    = 0.3;
 // LED centre height above the bottom of the case
 lit_led_height   = 23.5;   
 // pocket depth into the 2 mm wall (leaves 0.6 mm)
@@ -257,8 +257,8 @@ led_pocket_depth = 1.4;
 led_pocket_clearance = 0.2;    
 // window in the guide tube, facing the LED
 led_window_diameter     = 3.0;    
-// window centre above the LED centre: the first print sat low by half the 4 mm LED package
-led_window_offset       = 2.0;
+// window centre above the LED centre (prints: 0 sat low with the board not fully seated, 2.0 was 1.5 mm high)
+led_window_offset       = 0.5;
 // twisted bundle measures 0.67 mm
 wire_groove_width     = 1.2;
 wire_groove_depth     = 1.0;

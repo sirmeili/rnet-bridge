@@ -105,8 +105,8 @@ The pocket and groove were first modelled from Bambu's STL. Measured on the part
   1.2 mm groove (`wire_groove_width`, `wire_groove_depth`), which runs to the floor between two side vents.
 - [x] **Wire exit position** → `wire_exit_offset` = 0: the wires leave the middle of the board's bottom edge.
   (Positive would mean toward the DB9 end of the case, your left when you look at the LED from inside the case.)
-- [x] **Window height**: on the first print the top of the window only reached the middle of the LED package, so
-  the window is now raised 2 mm, half the 4 mm package (`led_window_offset`).
+- [x] **Window height**: `led_window_offset` = 0.5 mm above the LED centre. The first print looked low, but the
+  board probably wasn't seated all the way down; raising it 2 mm then came out 1.5 mm too high.
 - [ ] **Light through the window**: with the boot and pipe fitted, check the colour is visible on top of the
   button, and adjust `led_window_offset` / `led_window_diameter` if it's dim.
 
@@ -123,8 +123,8 @@ The LED board slides down into its pocket from the top of the wall, so nothing p
 - **Fitting:** feed the wires down the channel first (they go into the wire slot below the pocket), then slide
   the board down, face out, until it sits on the bottom of the pocket.
 - The back of the pocket comes forward by `lit_slot_trim` to take up the board's play front to back; the lips
-  don't move. With no trim the board rocked about 0.5 mm, and a 0.5 mm trim was too tight, so it's now 0.4 mm,
-  leaving a 1.5 mm slot between the pocket back and the lips.
+  don't move. With no trim the board rocked about 0.5 mm; 0.5 and 0.4 mm were too tight, and 0.3 mm fits,
+  leaving a 1.6 mm slot between the pocket back and the lips.
 - To tune it, print `test_led_slot`: just this piece of the wall (pocket, rails, wire slot) on a foot plate, 8 × 14.4 mm
   and 14.7 mm tall. Slide the LED board in to check the fit.
 - Underneath, the rails and lips have 45° chamfers back to the wall, so they print without supports.
