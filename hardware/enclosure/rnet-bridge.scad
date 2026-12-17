@@ -246,6 +246,8 @@ lit_led_rails    = true;
 lit_rail_overlap = 0.6;
 lit_rail_width   = 1.0;
 lit_rail_lip     = 0.6;   // lip thickness
+// the first print was 0.5 mm loose front to back: the back of the pocket comes this far forward (the lips stay put)
+lit_slot_trim    = 0.5;
 // LED centre height above the bottom of the case
 lit_led_height   = 23.5;   
 // pocket depth into the 2 mm wall (leaves 0.6 mm)
@@ -254,6 +256,8 @@ led_pocket_depth = 1.4;
 led_pocket_clearance = 0.2;    
 // window in the guide tube, facing the LED
 led_window_diameter     = 3.0;    
+// window centre above the LED centre: the first print sat low by half the 4 mm LED package
+led_window_offset       = 2.0;
 // twisted bundle measures 0.67 mm
 wire_groove_width     = 1.2;
 wire_groove_depth     = 1.0;
@@ -347,8 +351,11 @@ lit_test_y1 = lit_p[1] + 9;                     // ...to past the LED pocket
 lit_wall  = W - wall_thickness;                                     // inner face of the right wall
 lit_pcb_proud = lit_led_pcb - led_pocket_depth;                     // board face in front of the wall
 lit_lip_x0 = lit_wall - lit_pcb_proud - 0.15 - lit_rail_lip;        // rail front face
+lit_pk_d   = led_pocket_depth - (lit_led_rails ? lit_slot_trim : 0); // depth actually cut into the wall
 lit_notch_w = lit_pk_w + 1 + (lit_led_rails ? 2*lit_rail_width + 1 : 0);   // lid skirt notch at the LED
-lit_gap   = (W - wall_thickness + led_pocket_depth - lit_led_board[2]) - (lit_p[0] + lit_tube_outer_diameter/2);
+lit_face  = lit_led_rails ? lit_lip_x0 + lit_rail_lip                      // board pushed against the lips
+                          : W - wall_thickness + led_pocket_depth - lit_led_pcb;
+lit_gap   = (lit_face - (lit_led_board[2] - lit_led_pcb)) - (lit_p[0] + lit_tube_outer_diameter/2);
 if (lit_button) {
     assert(lit_p[0] > W/2, "the wall LED only fits beside the user button (right wall)");
     echo(str("Lit button: cut the light pipe body to ", lit_pipe_len, " mm"));
@@ -357,6 +364,7 @@ if (lit_button) {
     if (lit_led_rails) {
         assert(lit_pcb_proud > 0, "LED board sits below the wall face: the rail lips have nothing to hold");
         assert(lit_rail_overlap <= lit_led_margin - led_pocket_clearance - 0.2, "rail lips would cover the LED package");
+        assert(lit_pk_d > 0.3, "lit_slot_trim leaves no pocket");
     }
 }
 
@@ -478,7 +486,7 @@ module base() {
         }
         if (lit_button) {
             translate([W - wall_thickness - 0.01, lit_pk_y0, lit_pk_z0])
-                cube([led_pocket_depth + 0.01, lit_pk_w, lit_led_rails ? H - lit_pk_z0 + 1 : lit_pk_h]);   // + slide-in channel
+                cube([lit_pk_d + 0.01, lit_pk_w, lit_led_rails ? H - lit_pk_z0 + 1 : lit_pk_h]);   // + slide-in channel
             if (wire_groove)
                 translate([W - wall_thickness - 0.01, lit_p[1] + wire_groove_offset - wire_groove_width/2, floor_thickness])
                     cube([wire_groove_depth + 0.01, wire_groove_width, lit_pk_z0 - floor_thickness + 0.01]);
@@ -613,7 +621,7 @@ module lid() {
             if (lit) {
                 translate([p[0], p[1], lid_thickness - lit_flange_recess])
                     cylinder(d=lit_flange_diameter, h=lit_flange_recess + 1);
-                translate([p[0], p[1], lit_led_height - H]) rotate([0, 90, 0])
+                translate([p[0], p[1], lit_led_height + led_window_offset - H]) rotate([0, 90, 0])
                     cylinder(d=led_window_diameter, h=lit_tube_outer_diameter/2 + 1);   // faces the right wall
             }
         }
@@ -703,7 +711,7 @@ module lit_rails() {
 module lit_tongue() {
     zb = lit_pk_z0 + lit_led_board[1] + 0.1 - H;                // just above the board's top edge, lid coords
     translate([lit_wall - lit_pcb_proud, lit_pk_y0 + 0.15, zb])
-        cube([lit_pcb_proud + led_pocket_depth - 0.15, lit_pk_w - 0.3, -zb + 0.01]);
+        cube([lit_pcb_proud + lit_pk_d - 0.15, lit_pk_w - 0.3, -zb + 0.01]);
 }
 
 // LED hub cradle, on the base's right wall. Nothing on the base reaches further than 2.2 mm from the wall,
@@ -778,7 +786,7 @@ module lit_boot_shape() {        // tip on the switch at z = 0
 }
 
 module lit_led_preview() {       // the LED board sitting in its wall pocket
-    face = W - wall_thickness + led_pocket_depth - lit_led_board[2];           // board face toward the tube
+    face = lit_face - (lit_led_board[2] - lit_led_pcb);                        // LED front, toward the tube
     if (led_preview_stl != "")
         translate([face + lit_led_board[2]/2, lit_p[1], lit_led_height])
             rotate([0, 0, 90]) translate([-128, -128, -3]) color("dimgray") import(led_preview_stl);

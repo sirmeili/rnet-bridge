@@ -104,8 +104,10 @@ The pocket and groove were first modelled from Bambu's STL. Measured on the part
   1.2 mm groove (`wire_groove_width`, `wire_groove_depth`), which runs to the floor between two side vents.
 - [x] **Wire exit position** → `wire_exit_offset` = 0: the wires leave the middle of the board's bottom edge.
   (Positive would mean toward the DB9 end of the case, your left when you look at the LED from inside the case.)
+- [x] **Window height**: on the first print the top of the window only reached the middle of the LED package, so
+  the window is now raised 2 mm, half the 4 mm package (`led_window_offset`).
 - [ ] **Light through the window**: with the boot and pipe fitted, check the colour is visible on top of the
-  button, and adjust `lit_led_case_z` / `lit_window_d` if it's dim.
+  button, and adjust `led_window_offset` / `led_window_diameter` if it's dim.
 
 #### Holding the LED (`lit_led_rails`)
 
@@ -119,6 +121,9 @@ The LED board slides down into its pocket from the top of the wall, so nothing p
   The lid's edge strip has a wider notch for the rails.
 - **Fitting:** feed the wires down the channel first (they go into the wire slot below the pocket), then slide
   the board down, face out, until it sits on the bottom of the pocket.
+- The first print let the board rock about 0.5 mm front to back, so the back of the pocket now comes 0.5 mm
+  forward (`lit_slot_trim`), leaving a 1.4 mm slot between it and the lips. The lips don't move.
+- Underneath, the rails and lips have 45° chamfers back to the wall, so they print without supports.
 
 With `lit_led_rails = false`, the pocket is a plain recess, as before.
 
