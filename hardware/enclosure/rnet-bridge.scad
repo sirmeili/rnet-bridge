@@ -66,6 +66,11 @@ btn_labels = ["RST", "USR"];
 button_label_size = 3;
 // gap between the hole edge and the text
 button_label_gap  = 1.5;
+// widen each stroke of the small labels by this much per side, mm. 3 mm bold strokes
+// are ~0.45 mm, one 0.4 mm nozzle line, and print broken; 0.15 makes them ~0.75 mm
+small_label_grow = 0.15;
+// letter spacing of the small labels, opened up so the thicker letters don't merge
+small_label_spacing = 1.15;
 
 /* [Shell] */
 wall_thickness    = 2.0;
@@ -385,7 +390,9 @@ pipe_bottom_z = H + lid_thickness - pipe_flange_recess_depth - pipe_body_length;
 // lid_vent_x0 = !light_pipes ? esp_x0 + 4 : (led_labels ? 16.5 : 10.5);
 label_x0    = pipe_pts[0][0] + pipe_flange_recess_diameter/2 + 1;   // where the labels start
 lid_vent_x0 = !light_pipes ? esp_x0 + 5
-            : (led_labels ? label_x0 + led_label_size * 2.4 + 3.0 : 10.5);
+            : (led_labels ? label_x0 + led_label_size * 3.25 * small_label_spacing
+                            + small_label_grow + 0.5   // widest label (PWR) + ~1.4 mm
+                          : 10.5);
 lid_vent_x1 = W - wall_thickness - 5;
 
 echo(str("Case outside: ", W, " x ", L, " x ", H + lid_thickness, " mm"));
@@ -533,8 +540,10 @@ module led_label_shape(extra = 0) {
     if (light_pipes && led_labels) for (i = [0:len(pipe_leds) - 1])
         translate([pipe_pts[i][0] + pipe_flange_recess_diameter/2 + 0.5, pipe_pts[i][1], lid_thickness - led_label_depth])
             linear_extrude(led_label_depth + extra)
-                text(pipe_leds[i][2], size=led_label_size, halign="left", valign="center",
-                     font="Liberation Sans:style=Bold");
+                offset(delta=small_label_grow)
+                    text(pipe_leds[i][2], size=led_label_size, spacing=small_label_spacing,
+                         halign="left", valign="center",
+                         font="Liberation Sans:style=Bold");
 }
 
 // labels behind the button holes, reading the same way as the lid text
@@ -545,9 +554,10 @@ module btn_label_shape(extra = 0) {
         translate([p[0], p[1] + hole_r + button_label_gap, lid_thickness - led_label_depth])
             rotate(90)
                 linear_extrude(led_label_depth + extra)
-                    text(btn_labels[i], size=button_label_size,
-                         halign="left", valign="center",
-                         font="Liberation Sans:style=Bold");
+                    offset(delta=small_label_grow)
+                        text(btn_labels[i], size=button_label_size, spacing=small_label_spacing,
+                             halign="left", valign="center",
+                             font="Liberation Sans:style=Bold");
     }
 }
 
