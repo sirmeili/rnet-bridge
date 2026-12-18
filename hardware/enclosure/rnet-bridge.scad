@@ -294,8 +294,8 @@ hub_tab_bare  = 6.9;
 hub_sh_len    = 3.8;
 // case y of the hub's SH end (it faces the front wall; the rounded end points back toward the LED)
 hub_y_front   = 34.6;
-// bottom edge of the hub above the ESP32's top face
-hub_above_pcb = 5.4;
+// bottom edge of the hub above the ESP32's top face (11.4: at 5.4 it hit parts on the ESP32)
+hub_above_pcb = 11.4;
 hub_clearance = 0.15;
 // ---------------------------------------------------------------------
 
