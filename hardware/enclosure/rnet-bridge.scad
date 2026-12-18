@@ -292,8 +292,10 @@ hub_hole_u    = 3.0;
 hub_tab_bare  = 6.9;
 // SH connector housing length at the other end
 hub_sh_len    = 3.8;
-// case y of the hub's SH end (it faces the front wall; the rounded end points back toward the LED)
-hub_y_front   = 34.6;
+// case y of the hub's SH end (it faces the front wall; the rounded end points back toward the LED).
+// 22.6 puts the SH end just behind the RJ45, so its plug and cable loop back over the jack, and leaves
+// EXT2 from GPIO15 back (15, 16, 32, 33 and the input-only pins) clear for Dupont plugs
+hub_y_front   = 22.6;
 // bottom edge of the hub above the ESP32's top face (11.4: at 5.4 it hit parts on the ESP32)
 hub_above_pcb = 11.4;
 hub_clearance = 0.15;

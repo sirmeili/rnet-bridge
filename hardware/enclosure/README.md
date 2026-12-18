@@ -158,8 +158,9 @@ height, and the lid section rests on the base slice's walls.
 
 ### LED hub (XA006)
 
-With `lit_hub` (and `lit_button`), the hub sits flat against the inside of the right wall, between the RJ45 and
-the side vents, about 11 mm above the ESP32 (clear of the parts on its top face). Its LED sockets face into the case. The SH end points to the front
+With `lit_hub` (and `lit_button`), the hub sits flat against the inside of the right wall, just behind the RJ45,
+about 11 mm above the ESP32 (clear of the parts on its top face). Its SH plug comes out over the RJ45, and it
+leaves the ESP32's EXT2 header clear from GPIO15 back (GPIO13 and GPIO14 are under it). Its LED sockets face into the case. The SH end points to the front
 wall, and the rounded end with the mounting hole points back toward the LED. It is well clear of the ESP32's
 antenna, which is at the other end of the board.
 
