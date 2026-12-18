@@ -36,6 +36,7 @@ openscad -D 'part="base"' -o base.stl rnet-bridge.scad
 | `test_front`, `test_back`, `test_lid_leds` | optional | Small slices for checking the RJ45, DB9, and light-pipe fit before a full print. |
 | `test_button_led` | optional | Everything for a lit-button test on one plate: `test_lit_base`, `test_lit_lid`, a `lit_boot`, a board prop, and (with `lit_hub`) `test_hub_base` / `test_hub_lid`. See below. |
 | `test_hub_base`, `test_hub_lid` | optional | Short strips of the right wall and lid edge around the LED hub cradle, the same as in `test_button_led`. |
+| `test_labels` | optional | Just the flat lid plate around the ACT/LNK/PWR and RST/USR labels, for checking small-label legibility (`small_label_grow`, `small_label_spacing`) with a colour inlay. |
 | `test_led_slot` | optional | Just the LED slot (pocket, rails, wire slot) on a small foot plate, for tuning `lit_slot_trim`. |
 | `test_lit_base`, `test_lit_lid` | optional | Matching ~32 mm sections of the base and lid around the lit button, the same as in `test_button_led`. |
 | `assembly`, `fit`, `inlay_check` | no | Previews with stand-in boards. |

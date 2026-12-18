@@ -19,11 +19,11 @@
 //
 //  part = "base" | "lid" | "assembly" | "fit"
 //         | "test_front" | "test_back" | "test_lid_leds" | "test_lit_base" | "test_lit_lid"
-//         | "test_button_led" | "test_led_slot" | "test_hub_base" | "test_hub_lid"
+//         | "test_button_led" | "test_led_slot" | "test_hub_base" | "test_hub_lid" | "test_labels"
 //  Origin: outer front-left-bottom corner. X width, Y depth, Z up.
 // =====================================================================
 
-part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds, test_lit_base, test_lit_lid, test_button_led, test_led_slot, test_hub_base, test_hub_lid]
+part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds, test_lit_base, test_lit_lid, test_button_led, test_led_slot, test_hub_base, test_hub_lid, test_labels]
 
 /* [Features] */
 // Light pipes for status LEDs (ACT, LNK, PWR)
@@ -901,6 +901,15 @@ else if (part == "test_button_led") {   // everything to print for a lit-button 
     }
 }
 else if (part == "test_led_slot") led_slot_test();
+else if (part == "test_labels") {    // flat lid plate around the LED and button labels, print orientation
+    for (k = [0, 1]) let(y0 = [pipe_ymin - 4.5, min([for (b = buttons) esp(b)[1]]) - 4][k],
+                         y1 = [pipe_ymax + 4.5, min([for (b = buttons) esp(b)[1]]) + 16][k])
+        translate([k * (W + 5), y1 - y0, lid_thickness]) rotate([180, 0, 0]) translate([0, -y0, 0])
+            intersection() {
+                lid();
+                translate([-1, y0, 0]) cube([W + 2, y1 - y0, lid_thickness + 1]);
+            }
+}
 else if (part == "test_hub_base") hub_test_base();
 else if (part == "test_hub_lid")  hub_test_lid();
 else if (part == "plunger")        // print 2, standing on the cap end, with a brim
