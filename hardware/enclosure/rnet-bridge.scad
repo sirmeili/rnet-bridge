@@ -296,8 +296,9 @@ hub_sh_len    = 3.8;
 // 22.6 puts the SH end just behind the RJ45, so its plug and cable loop back over the jack, and leaves
 // EXT2 from GPIO15 back (15, 16, 32, 33 and the input-only pins) clear for Dupont plugs
 hub_y_front   = 22.6;
-// bottom edge of the hub above the ESP32's top face (11.4: at 5.4 it hit parts on the ESP32)
-hub_above_pcb = 11.4;
+// bottom edge of the hub above the ESP32's top face (at 5.4 it hit parts on the ESP32). 11.7 is about the
+// most before the hub's top edge meets the lid skirt (0.2 mm gap); going higher needs a notch in the skirt
+hub_above_pcb = 11.7;
 hub_clearance = 0.15;
 // ---------------------------------------------------------------------
 
@@ -736,10 +737,19 @@ module hub_cradle() {
         translate([hub_x - 2.2, hub_y_front - 0.5, hub_z0 - 1.2]) cube([2.2 + 0.01, hub_size[0] + 1, 1.2]);
         translate([hub_x - 0.01, hub_y_front - 0.5, hub_z0 - 3.4]) cube([0.02, hub_size[0] + 1, 1]);
     }
-    // pin into the hub's mounting hole, stopping just short of the board's face (the lid finger covers it)
-    translate([hub_x + 0.01, hub_y_tab - hub_hole_u, hub_z0 + hub_size[1]/2]) rotate([0, -90, 0]) {
-        cylinder(d=hub_hole_d - 2*c - 0.1, h=hub_size[2] - 0.5);
-        translate([0, 0, hub_size[2] - 0.5]) cylinder(d1=hub_hole_d - 2*c - 0.1, d2=hub_hole_d - 1.0, h=0.4);
+    // pin into the hub's mounting hole, stopping just short of the board's face (the lid finger covers it).
+    // It sticks straight out of the wall, so its underside is cut back at 45 degrees from the wall: it
+    // prints without support and doesn't droop. The ledge carries the hub, so the pin only has to locate
+    // it front to back, which the full-width upper part still does.
+    pin_d = hub_hole_d - 2*c - 0.1;
+    pin_c = [hub_x, hub_y_tab - hub_hole_u, hub_z0 + hub_size[1]/2];
+    intersection() {
+        translate(pin_c + [0.01, 0, 0]) rotate([0, -90, 0]) {
+            cylinder(d=pin_d, h=hub_size[2] - 0.5);
+            translate([0, 0, hub_size[2] - 0.5]) cylinder(d1=pin_d, d2=hub_hole_d - 1.0, h=0.4);
+        }
+        // keeps z >= (pin bottom) + (distance from the wall)
+        translate(pin_c - [0, 0, pin_d/2]) rotate([0, 45, 0]) translate([-10, -10, 0]) cube(20);
     }
 }
 
