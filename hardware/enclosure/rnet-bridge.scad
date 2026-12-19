@@ -23,6 +23,8 @@
 //  Origin: outer front-left-bottom corner. X width, Y depth, Z up.
 // =====================================================================
 
+use <fonts/Overpass-Bold.ttf>   // bundled lid font (see lid_text_font)
+
 part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds, test_lit_base, test_lit_lid, test_button_led, test_led_slot, test_hub_base, test_hub_lid, test_labels]
 
 /* [Features] */
@@ -57,7 +59,9 @@ lid_text_size = 6;
 lid_text_position = 40;
 // how deep the letters are pressed in
 lid_text_depth = 0.6;
-lid_text_font = "Liberation Sans:style=Bold";
+// font for all the lid lettering. Overpass Bold ships in fonts/ (SIL OFL) and is loaded at the top of this file, so it renders
+// the same without installing it; any installed font name works too
+lid_text_font = "Overpass:style=Bold";
 // debossed PWR / LNK / ACT next to the pipes
 led_label_size = 3;
 led_label_depth = 0.6;
@@ -393,8 +397,8 @@ pipe_bottom_z = H + lid_thickness - pipe_flange_recess_depth - pipe_body_length;
 // lid_vent_x0 = !light_pipes ? esp_x0 + 4 : (led_labels ? 16.5 : 10.5);
 label_x0    = pipe_pts[0][0] + pipe_flange_recess_diameter/2 + 1;   // where the labels start
 lid_vent_x0 = !light_pipes ? esp_x0 + 5
-            : (led_labels ? label_x0 + led_label_size * 3.25 * small_label_spacing
-                            + small_label_grow + 0.5   // widest label (PWR) + ~1.4 mm
+            : (led_labels ? label_x0 + led_label_size * 2.95 * small_label_spacing
+                            + small_label_grow + 0.5   // widest label (PWR, Overpass Bold) + ~1.4 mm
                           : 10.5);
 lid_vent_x1 = W - wall_thickness - 5;
 
@@ -546,7 +550,7 @@ module led_label_shape(extra = 0) {
                 offset(delta=small_label_grow)
                     text(pipe_leds[i][2], size=led_label_size, spacing=small_label_spacing,
                          halign="left", valign="center",
-                         font="Liberation Sans:style=Bold");
+                         font=lid_text_font);
 }
 
 // labels behind the button holes, reading the same way as the lid text
@@ -560,7 +564,7 @@ module btn_label_shape(extra = 0) {
                     offset(delta=small_label_grow)
                         text(btn_labels[i], size=button_label_size, spacing=small_label_spacing,
                              halign="left", valign="center",
-                             font="Liberation Sans:style=Bold");
+                             font=lid_text_font);
     }
 }
 
