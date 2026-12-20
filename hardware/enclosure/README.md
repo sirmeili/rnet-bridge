@@ -16,7 +16,7 @@ Outside size: 37 × 146.6 × 33 mm (W × L × H, lid included).
 | File | What it is |
 |---|---|
 | `rnet-bridge.scad` | The model (OpenSCAD). Every dimension is a named variable at the top of the file. |
-| `fonts/Overpass-Bold.ttf` | The lid lettering font ([Overpass](https://github.com/RedHatOfficial/Overpass) Bold, SIL Open Font License, `fonts/OFL.txt`). The model loads it itself, so it doesn't need installing. |
+| `fonts/Overpass-Bold.ttf`, `fonts/Overpass-Regular.ttf` | The lid lettering fonts ([Overpass](https://github.com/RedHatOfficial/Overpass), SIL Open Font License, `fonts/OFL.txt`): Bold for the main lid text, Regular for the small PWR/LNK/ACT and button labels. The model loads them itself, so they don't need installing. |
 | `manifest.json` | Parts list for an external 3D model viewer (used to share a viewable link). Not used by the firmware or the integration. |
 
 ## Rendering

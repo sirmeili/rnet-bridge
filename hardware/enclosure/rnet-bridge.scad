@@ -23,7 +23,8 @@
 //  Origin: outer front-left-bottom corner. X width, Y depth, Z up.
 // =====================================================================
 
-use <fonts/Overpass-Bold.ttf>   // bundled lid font (see lid_text_font)
+use <fonts/Overpass-Bold.ttf>      // bundled lid font (see lid_text_font)
+use <fonts/Overpass-Regular.ttf>   // bundled small-label font (see small_label_font)
 
 part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds, test_lit_base, test_lit_lid, test_button_led, test_led_slot, test_hub_base, test_hub_lid, test_labels]
 
@@ -59,7 +60,7 @@ lid_text_size = 6;
 lid_text_position = 40;
 // how deep the letters are pressed in
 lid_text_depth = 0.6;
-// font for all the lid lettering. Overpass Bold ships in fonts/ (SIL OFL) and is loaded at the top of this file, so it renders
+// font for the main lid text. Overpass Bold ships in fonts/ (SIL OFL) and is loaded at the top of this file, so it renders
 // the same without installing it; any installed font name works too
 lid_text_font = "Overpass:style=Bold";
 // debossed PWR / LNK / ACT next to the pipes
@@ -70,8 +71,10 @@ btn_labels = ["RST", "STAT"];
 button_label_size = 3;
 // gap between the hole edge and the text
 button_label_gap  = 1.5;
-// widen each stroke of the small labels by this much per side, mm. 3 mm bold strokes
-// are ~0.45 mm, one 0.4 mm nozzle line, and print broken; 0.15 makes them ~0.75 mm
+// font for the small labels (PWR / LNK / ACT and the button labels); also bundled in fonts/
+small_label_font = "Overpass:style=Regular";
+// widen each stroke of the small labels by this much per side, mm. Unwidened, 3 mm Overpass strokes are
+// 0.36 mm (Regular) or 0.54 mm (Bold), and Bold printed broken with a 0.4 mm nozzle; 0.15 makes Regular ~0.66 mm
 small_label_grow = 0.15;
 // letter spacing of the small labels, opened up so the thicker letters don't merge
 small_label_spacing = 1.15;
@@ -551,7 +554,7 @@ module led_label_shape(extra = 0) {
                 offset(delta=small_label_grow)
                     text(pipe_leds[i][2], size=led_label_size, spacing=small_label_spacing,
                          halign="left", valign="center",
-                         font=lid_text_font);
+                         font=small_label_font);
 }
 
 // labels behind the button holes, reading the same way as the lid text
@@ -565,7 +568,7 @@ module btn_label_shape(extra = 0) {
                     offset(delta=small_label_grow)
                         text(btn_labels[i], size=button_label_size, spacing=small_label_spacing,
                              halign="left", valign="center",
-                             font=lid_text_font);
+                             font=small_label_font);
     }
 }
 
