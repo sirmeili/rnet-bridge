@@ -63,10 +63,10 @@ lid_text_depth = 0.6;
 // the same without installing it; any installed font name works too
 lid_text_font = "Overpass:style=Bold";
 // debossed PWR / LNK / ACT next to the pipes
-led_label_size = 3;
+led_label_size = 3.5;
 led_label_depth = 0.6;
 // same order as `buttons` ("" = no label)
-btn_labels = ["RST", "USR"];
+btn_labels = ["RST", "STAT"];
 button_label_size = 3;
 // gap between the hole edge and the text
 button_label_gap  = 1.5;
@@ -229,8 +229,9 @@ lit_bore_diameter       = 4.2;
 lit_tube_outer_diameter    = 6.6;
 // tube end above the switch (taller than normal: deeper boot)
 lit_tube_gap   = 6.0;    
-// recess for the 5.0 mm flange
-lit_flange_diameter   = 5.6;    
+// recess for the 5.0 mm flange. Looser than the status LED pipes' 5.3 press fit: at 5.6 the
+// flange rubbed and the button stuck
+lit_flange_diameter   = 6.0;    
 // recess depth; flange is 1.3 tall, so it sits ~1.3 proud
 lit_flange_recess = 0.5;    
 // gap under the flange at rest, so a press can click
