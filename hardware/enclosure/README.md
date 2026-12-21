@@ -102,9 +102,12 @@ Once you have it:
 
 Before wiring it to the ESP32-POE-ISO (not part of the model, but needed for the firmware):
 
-- [ ] **Wire functions**: which colour is power, GND, data in and data out. Use Bambu's KB003
+- [x] **Wire functions**: which colour is power, GND, data in and data out. Use Bambu's KB003
   documentation and/or a meter. Don't go by colour alone.
-- [ ] **Supply voltage** the KB003 needs (3.3 V or 5 V). With a 5 V supply, check the LED accepts the ESP32's
-  3.3 V data signal.
+- [x] **Supply voltage** the KB003 needs (3.3 V or 5 V). Verified 2026-12-21: on 5 V it accepts the ESP32's
+  3.3 V data on GPIO32 (`pio run -e esp32-ledtest`). 3.3 V data is below the WS2812's 0.7 × VDD spec at 5 V,
+  so if it ever glitches, power it from 3.3 V or add a level shifter.
 - [ ] **Connector**: the 0.8 mm plug doesn't fit the board's 2.54 mm EXT header. Cut it off and crimp
-  Dupont pins, or use an adapter.
+  Dupont pins, or use an adapter. Inside the case, solder the wires to the 5V, GND and GPIO32 holes rather
+  than using Dupont jumpers: the middle lid screw pad sits 17.9 mm above the board, over those pins, and a
+  header plus Dupont housing stands about 20 mm.
