@@ -684,6 +684,10 @@ Each milestone ends in something testable. Hardware steps need the human.
 - **M8 — Hardening.** Soak test; Ethernet unplug/replug (fallback to Wi-Fi and back), Wi-Fi drop, and controller
   power-cycle recovery; HA restart; firmware OTA from HA host. **Done 2026-11-07:** recovery tests R1–R7 and the
   48 h soak passed (`docs/rnet-notes.md`).
+- **M9 — Status LED (planned).** A WS2812 (Bambu KB003) in the lit user button shows the bridge state. Enclosure
+  parts are done. The LED and button were verified on hardware 2026-12-21 (GPIO32 data, 5 V supply, button on
+  GPIO34) with the `esp32-ledtest` bring-up firmware; the status firmware isn't written yet. Plan:
+  `docs/plans/status-led.md`.
 
 ---
 

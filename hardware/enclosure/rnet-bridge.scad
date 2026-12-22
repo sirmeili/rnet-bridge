@@ -18,11 +18,15 @@
 //  - Flat bottom (mounting tabs optional, off by default) for Command strips.
 //
 //  part = "base" | "lid" | "assembly" | "fit"
-//         | "test_front" | "test_back" | "test_lid_leds"
+//         | "test_front" | "test_back" | "test_lid_leds" | "test_lit_base" | "test_lit_lid"
+//         | "test_button_led" | "test_led_slot" | "test_hub_base" | "test_hub_lid" | "test_labels"
 //  Origin: outer front-left-bottom corner. X width, Y depth, Z up.
 // =====================================================================
 
-part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds]
+use <fonts/Overpass-Bold.ttf>      // bundled lid font (see lid_text_font)
+use <fonts/Overpass-Regular.ttf>   // bundled small-label font (see small_label_font)
+
+part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds, test_lit_base, test_lit_lid, test_button_led, test_led_slot, test_hub_base, test_hub_lid, test_labels]
 
 /* [Features] */
 // Light pipes for status LEDs (ACT, LNK, PWR)
@@ -31,6 +35,8 @@ light_pipes = true;
 led_labels = true;
 // true = light the user button; false = normal plungers
 lit_button     = true;   
+// cradle on the right wall for a Bambu Lab WS2812 LED hub (XA006); only with lit_button
+lit_hub        = true;   
 // wire groove from the pocket down to the floor
 wire_groove       = true;
 button_guides    = true;
@@ -54,15 +60,24 @@ lid_text_size = 6;
 lid_text_position = 40;
 // how deep the letters are pressed in
 lid_text_depth = 0.6;
-lid_text_font = "Liberation Sans:style=Bold";
+// font for the main lid text. Overpass Bold ships in fonts/ (SIL OFL) and is loaded at the top of this file, so it renders
+// the same without installing it; any installed font name works too
+lid_text_font = "Overpass:style=Bold";
 // debossed PWR / LNK / ACT next to the pipes
-led_label_size = 3;
+led_label_size = 3.0;
 led_label_depth = 0.6;
 // same order as `buttons` ("" = no label)
-btn_labels = ["RST", "USR"];
+btn_labels = ["RST", "STAT"];
 button_label_size = 3;
 // gap between the hole edge and the text
 button_label_gap  = 1.5;
+// font for the small labels (PWR / LNK / ACT and the button labels); also bundled in fonts/
+small_label_font = "Overpass:style=Regular";
+// widen each stroke of the small labels by this much per side, mm. Unwidened, 3 mm Overpass strokes are
+// 0.36 mm (Regular) or 0.54 mm (Bold), and Bold printed broken with a 0.4 mm nozzle; 0.15 makes Regular ~0.66 mm
+small_label_grow = 0.15;
+// letter spacing of the small labels, opened up so the thicker letters don't merge
+small_label_spacing = 1.15;
 
 /* [Shell] */
 wall_thickness    = 2.0;
@@ -217,8 +232,9 @@ lit_bore_diameter       = 4.2;
 lit_tube_outer_diameter    = 6.6;
 // tube end above the switch (taller than normal: deeper boot)
 lit_tube_gap   = 6.0;    
-// recess for the 5.0 mm flange
-lit_flange_diameter   = 5.6;    
+// recess for the 5.0 mm flange. Looser than the status LED pipes' 5.3 press fit: at 5.6 the
+// flange rubbed and the button stuck
+lit_flange_diameter   = 6.0;    
 // recess depth; flange is 1.3 tall, so it sits ~1.3 proud
 lit_flange_recess = 0.5;    
 // gap under the flange at rest, so a press can click
@@ -231,8 +247,21 @@ lit_boot_rim_diameter  = 6.0;
 lit_boot_floor      = 0.8;    
 
 // Bambu Lab WS2812 RGB LED (KB003), set into the inside of the right wall
-// width, height, thickness (from Bambu's STL)
-lit_led_board    = [6.0, 6.0, 2.91];  
+// width, height, thickness incl. LED and rear solder joints (measured on the part)
+lit_led_board    = [6.0, 6.0, 3.3];   
+// board plus the solder joints on its back (the LED package makes up the rest)
+lit_led_pcb      = 1.75;
+// bare board on each side of the LED package, front face
+lit_led_margin   = 1.0;
+// slide-down rails: the board drops in from the top of the wall, lips hold its edges, a lid tongue holds it down
+lit_led_rails    = true;
+// how far the rail lips reach over the board's edges
+lit_rail_overlap = 0.6;
+lit_rail_width   = 1.0;
+lit_rail_lip     = 0.6;   // lip thickness
+// the back of the pocket comes this far forward to take up the slot's play front to back (the lips stay put).
+// Prints: 0 was 0.5 mm loose, 0.5 and 0.4 too tight, 0.3 a good fit.
+lit_slot_trim    = 0.3;
 // LED centre height above the bottom of the case
 lit_led_height   = 23.5;   
 // pocket depth into the 2 mm wall (leaves 0.6 mm)
@@ -241,12 +270,44 @@ led_pocket_depth = 1.4;
 led_pocket_clearance = 0.2;    
 // window in the guide tube, facing the LED
 led_window_diameter     = 3.0;    
-wire_groove_width     = 2.0;
+// window centre above the LED centre (prints: 0 sat low with the board not fully seated, 2.0 was 1.5 mm high)
+led_window_offset       = 0.5;
+// twisted bundle measures 0.67 mm
+wire_groove_width     = 1.2;
 wire_groove_depth     = 1.0;
+// wires leave the board as a flat bundle 3.5 mm wide: a wider slot under the pocket takes it
+wire_exit_width       = 4.0;
+// how far below the pocket the wide slot runs before narrowing to the groove
+wire_exit_height      = 3.0;
+// centre of the wires where they leave the board, from the LED centre, along the wall
+// (+ = toward the back wall, looking at the LED face); centred, checked on the part
+wire_exit_offset      = 0.0;
 // groove centre offset from the LED (lands between two vents)
 wire_groove_offset     = 1.2;    
 // e.g. "WS2812_RGB_LED_with_IDC0.8_4PIN-KB003.stl" to preview the real board
 led_preview_stl      = "";     
+
+/* [LED hub (with lit_hub)] */
+// Bambu Lab WS2812 LED Hub (XA006): 28 x 6 mm board, 1.7 mm thick, 4 LED sockets on its face,
+// 3-pin SH1.0 input at one end, a 2.7 mm hole at the other (from Bambu's STL)
+hub_size      = [28.0, 6.0, 1.7];
+// face of the SH connector housing above the board's back (the deepest part)
+hub_depth     = 4.8;
+// mounting hole: diameter, and centre from the rounded end
+hub_hole_d    = 2.7;
+hub_hole_u    = 3.0;
+// bare board on the rounded end, before the first socket
+hub_tab_bare  = 6.9;
+// SH connector housing length at the other end
+hub_sh_len    = 3.8;
+// case y of the hub's SH end (it faces the front wall; the rounded end points back toward the LED).
+// 22.6 puts the SH end just behind the RJ45, so its plug and cable loop back over the jack, and leaves
+// EXT2 from GPIO15 back (15, 16, 32, 33 and the input-only pins) clear for Dupont plugs
+hub_y_front   = 22.6;
+// bottom edge of the hub above the ESP32's top face (at 5.4 it hit parts on the ESP32). 11.7 is about the
+// most before the hub's top edge meets the lid skirt (0.2 mm gap); going higher needs a notch in the skirt
+hub_above_pcb = 11.7;
+hub_clearance = 0.15;
 // ---------------------------------------------------------------------
 
 /* [Hidden] */
@@ -289,11 +350,39 @@ lit_pk_w  = lit_led_board[0] + 2*led_pocket_clearance;   // pocket size along th
 lit_pk_h  = lit_led_board[1] + 2*led_pocket_clearance;   // pocket height (Z)
 lit_pk_y0 = lit_p[1] - lit_pk_w/2;
 lit_pk_z0 = lit_led_height - lit_pk_h/2;
-lit_gap   = (W - wall_thickness + led_pocket_depth - lit_led_board[2]) - (lit_p[0] + lit_tube_outer_diameter/2);
+lit_ex_y0 = lit_p[1] + wire_exit_offset - wire_exit_width/2;     // wide wire slot under the pocket
+lit_vy0   = min(lit_pk_y0, lit_ex_y0);                          // span the side vents must stay clear of
+lit_vy1   = max(lit_pk_y0 + lit_pk_w, lit_ex_y0 + wire_exit_width);
+use_hub   = lit_button && lit_hub;
+hub_z0    = pcb_top + hub_above_pcb;                  // hub bottom edge
+hub_y_tab = hub_y_front + hub_size[0];                // rounded end
+hub_x     = W - wall_thickness;                       // hub back sits on the wall's inner face
+if (use_hub) {
+    assert(hub_y_tab + 1 < joint_y[1] - 4, "LED hub runs into the middle lid screw pad");
+    assert(hub_x - 2.2 > esp_x0 + esp_w + 0.3, "hub ledge reaches over the ESP32's edge: the board couldn't go in");
+}
+hub_test_y0 = hub_y_front - 4;
+hub_test_y1 = hub_y_tab + 4;
+lit_test_y0 = esp_y0 + esp_holes[0][1] - 5;   // lit-button test slices: from just before the rear ESP pins...
+lit_test_y1 = lit_p[1] + 9;                     // ...to past the LED pocket
+lit_wall  = W - wall_thickness;                                     // inner face of the right wall
+lit_pcb_proud = lit_led_pcb - led_pocket_depth;                     // board face in front of the wall
+lit_lip_x0 = lit_wall - lit_pcb_proud - 0.15 - lit_rail_lip;        // rail front face
+lit_pk_d   = led_pocket_depth - (lit_led_rails ? lit_slot_trim : 0); // depth actually cut into the wall
+lit_notch_w = lit_pk_w + 1 + (lit_led_rails ? 2*lit_rail_width + 1 : 0);   // lid skirt notch at the LED
+lit_face  = lit_led_rails ? lit_lip_x0 + lit_rail_lip                      // board pushed against the lips
+                          : W - wall_thickness + led_pocket_depth - lit_led_pcb;
+lit_gap   = (lit_face - (lit_led_board[2] - lit_led_pcb)) - (lit_p[0] + lit_tube_outer_diameter/2);
 if (lit_button) {
     assert(lit_p[0] > W/2, "the wall LED only fits beside the user button (right wall)");
     echo(str("Lit button: cut the light pipe body to ", lit_pipe_len, " mm"));
     echo(str("Lit button: LED board to guide tube clearance ", lit_gap, " mm"));
+    assert(lit_gap > 0.3, "LED board hits the lid's guide tube: deepen led_pocket_depth or check lit_led_board");
+    if (lit_led_rails) {
+        assert(lit_pcb_proud > 0, "LED board sits below the wall face: the rail lips have nothing to hold");
+        assert(lit_rail_overlap <= lit_led_margin - led_pocket_clearance - 0.2, "rail lips would cover the LED package");
+        assert(lit_pk_d > 0.3, "lit_slot_trim leaves no pocket");
+    }
 }
 
 function esp(p) = [esp_x0 + p[0], esp_y0 + p[1]];
@@ -312,7 +401,9 @@ pipe_bottom_z = H + lid_thickness - pipe_flange_recess_depth - pipe_body_length;
 // lid_vent_x0 = !light_pipes ? esp_x0 + 4 : (led_labels ? 16.5 : 10.5);
 label_x0    = pipe_pts[0][0] + pipe_flange_recess_diameter/2 + 1;   // where the labels start
 lid_vent_x0 = !light_pipes ? esp_x0 + 5
-            : (led_labels ? label_x0 + led_label_size * 2.4 + 3.0 : 10.5);
+            : (led_labels ? label_x0 + led_label_size * 2.95 * small_label_spacing
+                            + small_label_grow + 0.5   // widest label (PWR, Overpass Bold) + ~1.4 mm
+                          : 10.5);
 lid_vent_x1 = W - wall_thickness - 5;
 
 echo(str("Case outside: ", W, " x ", L, " x ", H + lid_thickness, " mm"));
@@ -360,6 +451,8 @@ module base() {
                 rbox([W, L, H]);
                 translate([wall_thickness, wall_thickness, floor_thickness]) rbox([inside_width, in_l, H], 1);
             }
+            if (use_hub) hub_cradle();
+            if (lit_button && lit_led_rails) lit_rails();
             // ESP standoffs + pins
             for (h = esp_holes) translate([each esp(h), 0]) {
                 cylinder(d=standoff_d, h=esp_z0);
@@ -404,18 +497,26 @@ module base() {
         if (strap_slots) for (c = strap_y) strap_cut(c);
         if (side_vents) for (s = [0, 1], i = [0:vent_count - 1]) {
             vy    = vent_start + i*6;
-            short = lit_button && s == 1 && vy + 2.2 > lit_pk_y0 - 0.5
-                                         && vy < lit_pk_y0 + lit_pk_w + 0.5;
-            vh    = short ? lit_pk_z0 - 1 - (floor_thickness + 4) : inside_height - 11;
+            short = lit_button && s == 1 && vy + 2.2 > lit_vy0 - 0.5
+                                         && vy < lit_vy1 + 0.5;
+            vh    = short ? lit_pk_z0 - wire_exit_height - 1 - (floor_thickness + 4) : inside_height - 11;
             translate([s ? W - wall_thickness - 1 : -1, vy, floor_thickness + 4])
                 rbox_x([wall_thickness + 2, 2.2, vh], 1.1);
         }
         if (lit_button) {
             translate([W - wall_thickness - 0.01, lit_pk_y0, lit_pk_z0])
-                cube([led_pocket_depth + 0.01, lit_pk_w, lit_pk_h]);
+                cube([lit_pk_d + 0.01, lit_pk_w, lit_led_rails ? H - lit_pk_z0 + 1 : lit_pk_h]);   // + slide-in channel
             if (wire_groove)
                 translate([W - wall_thickness - 0.01, lit_p[1] + wire_groove_offset - wire_groove_width/2, floor_thickness])
                     cube([wire_groove_depth + 0.01, wire_groove_width, lit_pk_z0 - floor_thickness + 0.01]);
+            if (wire_groove)    // wide slot where the flat bundle leaves the board, tapering into the groove
+                hull() {
+                    translate([W - wall_thickness - 0.01, lit_ex_y0, lit_pk_z0 - wire_exit_height + 1])
+                        cube([wire_groove_depth + 0.01, wire_exit_width, wire_exit_height]);
+                    translate([W - wall_thickness - 0.01, lit_p[1] + wire_groove_offset - wire_groove_width/2,
+                               lit_pk_z0 - wire_exit_height - 1])
+                        cube([wire_groove_depth + 0.01, wire_groove_width, 0.01]);
+                }
         }
     }
 }
@@ -450,8 +551,10 @@ module led_label_shape(extra = 0) {
     if (light_pipes && led_labels) for (i = [0:len(pipe_leds) - 1])
         translate([pipe_pts[i][0] + pipe_flange_recess_diameter/2 + 0.5, pipe_pts[i][1], lid_thickness - led_label_depth])
             linear_extrude(led_label_depth + extra)
-                text(pipe_leds[i][2], size=led_label_size, halign="left", valign="center",
-                     font="Liberation Sans:style=Bold");
+                offset(delta=small_label_grow)
+                    text(pipe_leds[i][2], size=led_label_size, spacing=small_label_spacing,
+                         halign="left", valign="center",
+                         font=small_label_font);
 }
 
 // labels behind the button holes, reading the same way as the lid text
@@ -462,9 +565,10 @@ module btn_label_shape(extra = 0) {
         translate([p[0], p[1] + hole_r + button_label_gap, lid_thickness - led_label_depth])
             rotate(90)
                 linear_extrude(led_label_depth + extra)
-                    text(btn_labels[i], size=button_label_size,
-                         halign="left", valign="center",
-                         font="Liberation Sans:style=Bold");
+                    offset(delta=small_label_grow)
+                        text(btn_labels[i], size=button_label_size, spacing=small_label_spacing,
+                             halign="left", valign="center",
+                             font=small_label_font);
     }
 }
 
@@ -483,15 +587,17 @@ module lid() {
                     if (light_pipes && s == 0)
                         translate([x - 1, pipe_ymin - pipe_boss_diameter/2 - 0.5, -skirt_depth - 1])
                             cube([skirt_thickness + 2, pipe_ymax - pipe_ymin + pipe_boss_diameter + 1, skirt_depth + 1]);
-                    if (lit_button && s == 1)          // room for the wall LED board
-                        translate([x - 1, lit_pk_y0 - 0.5, -skirt_depth - 1])
-                            cube([skirt_thickness + 2, lit_pk_w + 1, skirt_depth + 1]);
+                    if (lit_button && s == 1)          // room for the wall LED board (and its rails)
+                        translate([x - 1, lit_p[1] - lit_notch_w/2, -skirt_depth - 1])
+                            cube([skirt_thickness + 2, lit_notch_w, skirt_depth + 1]);
                 }
                 for (y = joint_y) {
                     px = s ? W - wall_thickness - fit_clearance - skirt_thickness - screw_pad_thickness : wall_thickness + fit_clearance;
                     translate([px, y - 4, -skirt_depth]) cube([skirt_thickness + screw_pad_thickness, 8, skirt_depth]);
                 }
             }
+            if (use_hub) hub_retainers();
+            if (lit_button && lit_led_rails) lit_tongue();
             // ESP clamp posts
             for (h = esp_holes) translate([each esp(h), -pipe_boss_height*0 - post_len - preload])
                 cylinder(d=3.6, h=post_len + preload);
@@ -537,7 +643,7 @@ module lid() {
             if (lit) {
                 translate([p[0], p[1], lid_thickness - lit_flange_recess])
                     cylinder(d=lit_flange_diameter, h=lit_flange_recess + 1);
-                translate([p[0], p[1], lit_led_height - H]) rotate([0, 90, 0])
+                translate([p[0], p[1], lit_led_height + led_window_offset - H]) rotate([0, 90, 0])
                     cylinder(d=led_window_diameter, h=lit_tube_outer_diameter/2 + 1);   // faces the right wall
             }
         }
@@ -595,7 +701,118 @@ module ghosts() {
 
 module slice(y0, y1) intersection() {
     children();
-    translate([-20, y0, -1]) cube([W + 40, y1 - y0, H + 10]);
+    translate([-20, y0, -40]) cube([W + 40, y1 - y0, H + 50]);   // reaches below the lid for its tubes and posts
+}
+
+// Slide-down rails beside the LED pocket. The board drops in from the top of the wall, down a channel cut
+// into the wall; the lips hold the bare edges of its face (beside the LED package).
+module lit_rails() {
+    z0 = lit_pk_z0;
+    for (s = [0, 1]) {
+        yo = s ? lit_pk_y0 + lit_pk_w : lit_pk_y0 - lit_rail_width;          // rail post, outside the pocket
+        yl = s ? lit_pk_y0 + lit_pk_w - led_pocket_clearance - lit_rail_overlap : lit_pk_y0;
+        wl = led_pocket_clearance + lit_rail_overlap;
+        translate([lit_lip_x0, yo, z0]) cube([lit_wall - lit_lip_x0 + 0.01, lit_rail_width, H - z0 - 0.2]);   // 0.2 below the lid
+        // lip, tapered at the top so the board finds its way in
+        hull() {
+            translate([lit_lip_x0, yl, z0]) cube([lit_rail_lip, wl, H - z0 - 1.7]);
+            translate([lit_lip_x0, s ? yl + wl - 0.01 : yl, H - 0.21]) cube([lit_rail_lip, 0.01, 0.01]);
+        }
+        // 45° chamfer under the rail and lip, back to the wall, so neither starts as an overhang
+        d  = lit_wall - lit_lip_x0;
+        y0 = min(yo, yl);
+        y1 = max(yo + lit_rail_width, yl + wl);
+        hull() {
+            translate([lit_lip_x0, y0, z0 - 0.01]) cube([d + 0.01, y1 - y0, 0.01]);
+            translate([lit_wall - 0.01, y0, z0 - d]) cube([0.02, y1 - y0, 0.01]);
+        }
+    }
+}
+
+// tongue on the lid that slides down the channel and holds the LED board down in its pocket
+module lit_tongue() {
+    zb = lit_pk_z0 + lit_led_board[1] + 0.1 - H;                // just above the board's top edge, lid coords
+    translate([lit_wall - lit_pcb_proud, lit_pk_y0 + 0.15, zb])
+        cube([lit_pcb_proud + lit_pk_d - 0.15, lit_pk_w - 0.3, -zb + 0.01]);
+}
+
+// LED hub cradle, on the base's right wall. Nothing on the base reaches further than 2.2 mm from the wall,
+// so the ESP32 (3.5 mm from the wall) still drops in past it; the hub goes in after the board.
+module hub_cradle() {
+    c = hub_clearance;
+    // ledge under the hub's lower edge, with a 45-degree chamfer under it so it prints without support
+    hull() {
+        translate([hub_x - 2.2, hub_y_front - 0.5, hub_z0 - 1.2]) cube([2.2 + 0.01, hub_size[0] + 1, 1.2]);
+        translate([hub_x - 0.01, hub_y_front - 0.5, hub_z0 - 3.4]) cube([0.02, hub_size[0] + 1, 1]);
+    }
+    // pin into the hub's mounting hole, stopping just short of the board's face (the lid finger covers it).
+    // It sticks straight out of the wall, so its underside is cut back at 45 degrees from the wall: it
+    // prints without support and doesn't droop. The ledge carries the hub, so the pin only has to locate
+    // it front to back, which the full-width upper part still does.
+    pin_d = hub_hole_d - 2*c - 0.1;
+    pin_c = [hub_x, hub_y_tab - hub_hole_u, hub_z0 + hub_size[1]/2];
+    intersection() {
+        translate(pin_c + [0.01, 0, 0]) rotate([0, -90, 0]) {
+            cylinder(d=pin_d, h=hub_size[2] - 0.5);
+            translate([0, 0, hub_size[2] - 0.5]) cylinder(d1=pin_d, d2=hub_hole_d - 1.0, h=0.4);
+        }
+        // keeps z >= (pin bottom) + (distance from the wall)
+        translate(pin_c - [0, 0, pin_d/2]) rotate([0, 45, 0]) translate([-10, -10, 0]) cube(20);
+    }
+}
+
+// fingers on the lid that hold the hub on its pin and ledge once the lid is on
+module hub_retainers() {
+    c = hub_clearance;
+    zb = hub_z0 + 1 - H;                                 // finger tips, lid coordinates
+    // rounded end: a finger in front of the bare board (over the hole), up to the first socket
+    translate([hub_x - hub_size[2] - c - 1.6, hub_y_tab - hub_tab_bare + 0.4, zb])
+        cube([1.6, hub_tab_bare - 0.8, -zb + 0.01]);
+    // SH end: a block on top of the housing, with a finger down its front face. The cable end stays open.
+    translate([hub_x - hub_depth - c - 1.4, hub_y_front + 0.4, hub_z0 + hub_size[1] + c - H])
+        cube([hub_depth + c + 1.4 - fit_clearance, hub_sh_len - 0.8, H - hub_z0 - hub_size[1] - c + 0.01]);
+    translate([hub_x - hub_depth - c - 1.4, hub_y_front + 0.4, zb])
+        cube([1.4, hub_sh_len - 0.8, -zb + 0.01]);
+}
+
+module hub_preview() {           // stand-in for the hub: board, sockets, SH housing
+    color("magenta") translate([hub_x - hub_size[2], hub_y_front, hub_z0]) {
+        translate([0, 0, 0]) cube([hub_size[2], hub_size[0], hub_size[1]]);
+        for (i = [0:3]) translate([-2.65, hub_size[0] - hub_tab_bare - 2.4 - 4*i, 0.3]) cube([2.65, 2.4, hub_size[1] - 0.6]);
+        translate([-(hub_depth - hub_size[2]), 0, 0]) cube([hub_depth - hub_size[2], hub_sh_len, hub_size[1]]);
+    }
+}
+
+// Just the LED slot: a short piece of the right wall with the pocket, rails and wire slot, standing on a foot
+// plate. Quick to reprint while tuning lit_slot_trim; slide the LED board in to check the fit.
+module led_slot_test() {
+    x0 = W - 8;
+    y0 = lit_pk_y0 - lit_rail_width - 3;
+    y1 = lit_pk_y0 + lit_pk_w + lit_rail_width + 3;
+    z0 = lit_pk_z0 - 4;
+    translate([-x0, -y0, -z0]) {
+        intersection() {
+            base();
+            translate([x0, y0, z0]) cube([W - x0 + 1, y1 - y0, H - z0 + 1]);
+        }
+        translate([x0, y0, z0]) cube([W - x0, y1 - y0, 1.2]);    // foot plate
+    }
+}
+
+module slice_x(x0, x1) intersection() {
+    children();
+    translate([x0, -1, -40]) cube([x1 - x0, L + 2, H + 50]);
+}
+
+// short strips of the right wall and the lid edge around the LED hub, for a fit test
+module hub_test_base() translate([-(W - 12), -hub_test_y0, 0]) slice_x(W - 12, W + 1) slice(hub_test_y0, hub_test_y1) base();
+module hub_test_lid()  translate([-(W - 12), hub_test_y1, lid_thickness]) rotate([180, 0, 0])
+    slice_x(W - 12, W + 1) slice(hub_test_y0, hub_test_y1) lid();
+
+module board_prop() {           // stands in for the ESP32's front standoff and pin outside the test slice
+    translate([-6, -6, 0]) cube([12, 12, floor_thickness]);
+    cylinder(d=standoff_d, h=esp_z0);
+    cylinder(d=pin_d, h=esp_z0 + pcb_t - 0.1);
 }
 
 module plunger_shape() {        // tip at z = 0, cap at the top
@@ -616,7 +833,7 @@ module lit_boot_shape() {        // tip on the switch at z = 0
 }
 
 module lit_led_preview() {       // the LED board sitting in its wall pocket
-    face = W - wall_thickness + led_pocket_depth - lit_led_board[2];           // board face toward the tube
+    face = lit_face - (lit_led_board[2] - lit_led_pcb);                        // LED front, toward the tube
     if (led_preview_stl != "")
         translate([face + lit_led_board[2]/2, lit_p[1], lit_led_height])
             rotate([0, 0, 90]) translate([-128, -128, -3]) color("dimgray") import(led_preview_stl);
@@ -687,6 +904,34 @@ else if (part == "test_lid_leds")      // front 50 mm of the lid, print orientat
         lid();
         translate([-1, -1, -30]) cube([W + 2, 51, 40]);
     }
+else if (part == "test_lit_base")      // base section around the lit button: LED pocket, wire slot, rear ESP pins
+    translate([0, -lit_test_y0, 0]) slice(lit_test_y0, lit_test_y1) base();
+else if (part == "test_lit_lid")       // matching lid section: guide tube, LED window, flange recess; print orientation
+    translate([0, lit_test_y1, lid_thickness]) rotate([180, 0, 0]) slice(lit_test_y0, lit_test_y1) lid();
+else if (part == "test_button_led") {   // everything to print for a lit-button test, laid out on one plate
+    lt_len = lit_test_y1 - lit_test_y0;
+    translate([0, -lit_test_y0, 0]) slice(lit_test_y0, lit_test_y1) base();
+    translate([W + 8, lit_test_y1 - lit_test_y0, lid_thickness]) rotate([180, 0, 0]) translate([0, -lit_test_y0, 0])
+        slice(lit_test_y0, lit_test_y1) lid();
+    translate([2*W + 20, 8, lit_tube_gap - 0.5]) mirror([0, 0, 1]) lit_boot_shape();
+    translate([2*W + 20, lt_len - 10, 0]) board_prop();
+    if (use_hub) translate([2*W + 32, 0, 0]) {
+        hub_test_base();
+        translate([16, 0, 0]) hub_test_lid();
+    }
+}
+else if (part == "test_led_slot") led_slot_test();
+else if (part == "test_labels") {    // flat lid plate around the LED and button labels, print orientation
+    for (k = [0, 1]) let(y0 = [pipe_ymin - 4.5, min([for (b = buttons) esp(b)[1]]) - 4][k],
+                         y1 = [pipe_ymax + 4.5, min([for (b = buttons) esp(b)[1]]) + 16][k])
+        translate([k * (W + 5), y1 - y0, lid_thickness]) rotate([180, 0, 0]) translate([0, -y0, 0])
+            intersection() {
+                lid();
+                translate([-1, y0, 0]) cube([W + 2, y1 - y0, lid_thickness + 1]);
+            }
+}
+else if (part == "test_hub_base") hub_test_base();
+else if (part == "test_hub_lid")  hub_test_lid();
 else if (part == "plunger")        // print 2, standing on the cap end, with a brim
     translate([0, 0, lid_thickness + plunger_height_above_lid - btn_z_sw]) mirror([0, 0, 1]) plunger_shape();
 else if (part == "lit_boot")     // print upside down: wide end on the bed
@@ -707,6 +952,7 @@ else if (part == "assembly") {
         } else color("orange") plunger_shape();
     }
     if (lit_button) lit_led_preview();
+    if (use_hub) hub_preview();
     color("silver") { lid_screws(0); lid_screws(1); }
 }
 // ---- pieces for the interactive viewer (assembly coordinates) ----
@@ -733,6 +979,9 @@ if (part == "screws_left_asm")  lid_screws(0);
 if (part == "screws_right_asm") lid_screws(1);
 if (part == "lit_button_led_asm") {
     if (lit_button) lit_led_preview();
+}
+if (part == "lit_hub_asm") {
+    if (use_hub) hub_preview();
 }
 if (part == "g_esp")  translate([esp_x0, esp_y0, esp_z0]) cube([esp_w, esp_l, pcb_t]);
 if (part == "g_espmod") translate([esp_x0 + 4.0, esp_y0 + esp_l - 25.5, pcb_top]) cube([18, 25.5, 3.1]);
