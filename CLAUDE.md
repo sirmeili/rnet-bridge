@@ -94,3 +94,17 @@ python tools/fake_bridge.py --port 8080
 - Controller DB9: pin 2 TX, pin 3 RX, pin 5 GND. Both it and the MOD-RS232 transmit on pin 2, so a male-to-male
   null-modem cable is required (SPEC §2.3).
 - The controller's port supports one client only. The old Moxa/`russound_rnet` setup must be disconnected.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on `sirmeili/rnet-bridge`, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root, both created when first needed. See `docs/agents/domain.md`.
