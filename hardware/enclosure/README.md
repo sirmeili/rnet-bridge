@@ -101,7 +101,7 @@ The pocket and groove were first modelled from Bambu's STL. Measured on the part
 - [x] **Board** 6 × 6 mm, 3.3 mm thick including the LED and the solder joints → `lit_led_board`. The board plus
   its rear solder joints is 1.75 mm (`lit_led_pcb`), and the LED package is 1 mm in from each side edge
   (`lit_led_margin`). The echoed
-  "LED board to guide tube clearance" is now 0.49 mm (the model refuses to render below 0.3).
+  "LED board to guide tube clearance" is now 0.34 mm (the model refuses to render below 0.3).
 - [x] **Wires**: a flat bundle about 3.5 mm wide where they leave the board, twisting down to 0.67 mm. A 4 mm wide,
   3 mm tall slot under the pocket (`wire_exit_width`, `wire_exit_height`) takes the flat part and tapers into the
   1.2 mm groove (`wire_groove_width`, `wire_groove_depth`), which runs to the floor between two side vents.

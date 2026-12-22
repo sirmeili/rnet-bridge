@@ -64,7 +64,7 @@ lid_text_depth = 0.6;
 // the same without installing it; any installed font name works too
 lid_text_font = "Overpass:style=Bold";
 // debossed PWR / LNK / ACT next to the pipes
-led_label_size = 3.5;
+led_label_size = 3.0;
 led_label_depth = 0.6;
 // same order as `buttons` ("" = no label)
 btn_labels = ["RST", "STAT"];
