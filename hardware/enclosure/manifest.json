@@ -109,6 +109,18 @@
       }
     },
     {
+      "id": "lit-hub-asm",
+      "name": "Lit hub asm",
+      "group": "lit-hub-asm",
+      "material": "plastic-black",
+      "scad": {
+        "file": "rnet-bridge.scad",
+        "defines": {
+          "part": "lit_hub_asm"
+        }
+      }
+    },
+    {
       "id": "g-esp",
       "name": "G esp",
       "group": "g-esp",

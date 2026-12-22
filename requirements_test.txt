@@ -1,5 +1,8 @@
 # Integration tests and checks (CLAUDE.md "Commands"). The integration itself has no requirements.
 # pytest-homeassistant-custom-component pins homeassistant (2026.10.4 for this version) and pytest.
 pytest-homeassistant-custom-component==0.13.375
+# Not pinned by the plugin: 10.0 removed habluetooth.util.recover_adapter, which its fixtures patch.
+# Keep this at the version in Home Assistant's package_constraints.txt for the release above.
+habluetooth==7.1.2
 ruff==0.17.3
 mypy==2.4.1

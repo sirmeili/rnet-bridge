@@ -32,8 +32,9 @@
 - Watch the dropped-frame rate in normal use; a shorter or shielded RS-232 cable if it ever matters.
 - Possible later: the bridge's Wi-Fi link dropped HA's connection 6 times in its first 4 minutes at -83 dBm
   (R2). Wi-Fi is only the fallback; not pursued.
-- Firmware for the enclosure's WS2812 status LED: confirm wiring and voltage first. Not in SPEC yet; ask the
-  human when to schedule it.
+- Firmware for the enclosure's WS2812 status LED. Hardware verified 2026-12-21 with `esp32-ledtest`: the LED
+  works on GPIO32 (5 V supply, 3.3 V data) and the lit button is the user button on GPIO34. Not in SPEC yet;
+  ask the human when to schedule it.
 
 ## Decisions
 - 2026-11-04 (human): run the 48 h soak in Docker on a Debian x86 server on the bridge's subnet, built locally

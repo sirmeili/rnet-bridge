@@ -30,6 +30,7 @@ cd firmware
 pio run -e esp32                     # build (engine firmware)
 pio run -e esp32 -t upload           # flash over USB
 pio run -e esp32-console -t upload   # flash the M2 bring-up console instead (src/console/)
+pio run -e esp32-ledtest -t upload   # flash the WS2812/user-button test instead (src/ledtest/)
 pio device monitor -b 115200         # USB serial console
 pio test -e native                   # host unit tests (codec/engine)
 
