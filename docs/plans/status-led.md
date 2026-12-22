@@ -1,8 +1,12 @@
 # Plan: status LED in the lit user button (M9)
 
 **Status:** planned, not implemented. The enclosure side (wall pocket, wire slot, light-pipe plunger, test slices)
-is in `hardware/enclosure/`. **The firmware side is blocked on the hardware questions below.** Written 2026-12-15
-at the human's request.
+is in `hardware/enclosure/`. Written 2026-12-15 at the human's request.
+
+**Hardware check, 2026-12-21** (`pio run -e esp32-ledtest -t upload`, `firmware/src/ledtest/`): the KB003 works with
+data on GPIO32 and a 5 V supply, taking the ESP32's 3.3 V data directly, and the lit button is the user button on
+GPIO34. That answers questions 1–3 below. Still open: where 5 V comes from on PoE, and the final connector (see the
+enclosure README).
 
 ## Goal
 The user button on the lid (GPIO34) doubles as a status light. A Bambu Lab WS2812 RGB LED (KB003) sits in a
