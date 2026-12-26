@@ -1,4 +1,4 @@
-"""Config entry diagnostics: bridge info, link stats, zone states (SPEC §5.2)."""
+"""Config entry diagnostics: bridge info, link stats, zone states."""
 
 from __future__ import annotations
 

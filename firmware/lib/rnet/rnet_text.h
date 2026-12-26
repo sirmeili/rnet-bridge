@@ -1,5 +1,5 @@
 // Text helpers for diagnostics: hex dump/parse and a one-line human description of a frame.
-// Used by the serial console (M2) and later by frame tracing. Pure C++17, no heap.
+// Used by the bring-up console and by frame tracing. Pure C++17, no heap.
 #pragma once
 
 #include <cstddef>

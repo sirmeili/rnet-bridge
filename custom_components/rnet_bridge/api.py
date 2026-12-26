@@ -1,6 +1,6 @@
 """WebSocket/HTTP client for the RNET Bridge firmware (docs/protocol.md, proto 1).
 
-Uses Home Assistant's aiohttp session; no external requirements (SPEC §5.1).
+Uses Home Assistant's aiohttp session; no external requirements (docs/adr/0005).
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Soak monitor for the RNET Bridge (SPEC §9 M8, pass criteria in SPEC §8).
+"""Soak monitor for the RNET Bridge.
 
 Watches one bridge for days and records, to OUT_DIR:
 - events.csv: every bridge reset, WebSocket disconnect/reconnect, RNET link change,
@@ -12,6 +12,27 @@ Settings come from the environment (or the matching --options):
     INFO_INTERVAL=300, LIVENESS_INTERVAL=600, SUMMARY_INTERVAL=600 (seconds).
 
 Run directly (needs aiohttp) or with the Dockerfile in tools/soak/.
+
+A soak test is a 48 h run with Home Assistant connected and nothing else touched: a
+planned recovery test during it would fail the run. The monitor doesn't check how long
+it ran, so read `monitored_hours` together with `pass`.
+
+Pass criteria, all over the whole run (names as in summary.json):
+- no_bridge_resets: `/api/info` `uptime_s`, read every INFO_INTERVAL, never drops. It
+  also counts as a reset if the uptime is over 60 s less than it should be by now.
+- no_duplicate_replies: `duplicate_replies` in the `link` stats never increases.
+- link_up_99_9_percent: the RNET link is up for at least 99.9 % of the time the monitor
+  is connected.
+- all_liveness_checks_pass: every LIVENESS_INTERVAL, a `refresh` command is answered
+  `ok` within 5 s. Checks are skipped while the monitor is disconnected.
+- no_polling_stalls: while the link is up, `rx` in the `link` stats grows between the
+  periodic `link` messages (every 30 s).
+- no_unplanned_ws_disconnects: the monitor's WebSocket connection never drops.
+
+`pass` is true when all of them pass and false when any fails. The link and liveness
+criteria are null (pending) until there is data for them, and so is `pass` if nothing
+has failed. Time when the monitor itself wasn't running doesn't fail the run; it is
+recorded as `monitoring_gap_s`.
 """
 
 from __future__ import annotations
@@ -35,7 +56,7 @@ PROTO = 1
 COUNTERS = ("checksum_errors", "dropped", "timeouts", "retries", "duplicate_replies")
 RESULT_TIMEOUT_S = 5.0
 STALL_MIN_INTERVAL_S = 25.0  # periodic `link` comes every 30 s
-LINK_UPTIME_MIN = 0.999  # SPEC §8 soak criterion
+LINK_UPTIME_MIN = 0.999  # pass criterion
 
 
 def _now_iso() -> str:
@@ -140,8 +161,8 @@ class SoakMonitor:
         print(f"{_now_iso()} {kind} {json.dumps(details, sort_keys=True)}", flush=True)
 
     def criteria(self) -> dict[str, bool | None]:
-        """Pass/fail per SPEC §8 soak criterion, for the run so far. None means
-        pending: no data yet (nothing monitored, or no liveness check run)."""
+        """Pass/fail per criterion (see the top of this file), for the run so far. None
+        means pending: no data yet (nothing monitored, or no liveness check run)."""
         s = self.state
         link: bool | None = None
         if s.monitored_s:

@@ -1,4 +1,4 @@
-// Tests for the zone model: change detection and mute emulation (SPEC §4.3, §8).
+// Tests for the zone model: change detection and mute emulation.
 #include <unity.h>
 
 #include "rnet_messages.h"

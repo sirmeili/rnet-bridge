@@ -1,4 +1,4 @@
-// Six-zone state cache with change detection and mute emulation (SPEC §4.3).
+// Six-zone state cache with change detection and mute emulation.
 // Pure C++17, no Arduino dependencies, no heap allocation. Zones are 1-based.
 #pragma once
 
@@ -11,7 +11,7 @@ namespace rnet {
 struct ZoneState {
   bool valid;  // false until the first successful poll of this zone
   bool power;
-  uint8_t source;  // 1-based. Only meaningful while the zone is on (SPEC §3.4)
+  uint8_t source;  // 1-based. Only meaningful while the zone is on (docs/rnet-notes.md M2.3)
   uint8_t volume;  // 0..50, as last reported by the controller
   bool muted;      // emulated, RAM only: a reboot clears it, which is acceptable
   int8_t bass;     // -10..10
@@ -26,7 +26,7 @@ struct ZoneState {
 
 class ZoneModel {
  public:
-  // Volume restored by unmute when the volume stored at mute time was 0 (SPEC §4.3).
+  // Volume restored by unmute when the volume stored at mute time was 0.
   static constexpr uint8_t kUnmuteDefaultVolume = 10;
 
   ZoneModel();

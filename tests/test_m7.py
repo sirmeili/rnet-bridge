@@ -1,4 +1,4 @@
-"""Diagnostics, send_raw, reauth and the proto repair issue (M7)."""
+"""Diagnostics, send_raw, reauth and the proto repair issue."""
 
 from __future__ import annotations
 
@@ -86,7 +86,7 @@ async def test_send_raw(hass: HomeAssistant, fake_bridge: FakeBridge) -> None:
         },
         blocking=True,
     )
-    # SPEC §3.10 "Zone 1 On": checksum 12, then F7.
+    # "Zone 1 On" in firmware/test/vectors.h: checksum 12, then F7.
     assert fake_bridge.raw_sent[-1].hex(" ").upper().endswith("00 01 12 F7")
 
     await hass.services.async_call(

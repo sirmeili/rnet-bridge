@@ -152,14 +152,15 @@ void Engine::on_frame(uint32_t now_ms) {
     tap_(tap_ctx_, false, parser_.last_wire(), parser_.last_wire_len());
   }
   const Frame& f = parser_.frame();
-  // The port also repeats keypad bus traffic (SPEC §3.8). Only frames addressed to us matter.
+  // The port also repeats keypad bus traffic (docs/rnet-notes.md M2.1). Only frames addressed to us
+  // matter.
   if (f.target.keypad != kBridgeKeypadId || f.target.zone >= kNumZones) {
     return;
   }
 
   uint8_t hs_type = 0;
   if (parse_handshake(f, hs_type) == ReplyResult::kOk) {
-    // The controller ACKing our Set Data (SPEC §3.5): proof that it hears us.
+    // The controller ACKing our Set Data (docs/rnet-notes.md M2.4): proof that it hears us.
     ++stats_.handshakes_rx;
     consecutive_timeouts_ = 0;
     set_link(true, now_ms);
@@ -197,7 +198,7 @@ void Engine::on_frame(uint32_t now_ms) {
 
 void Engine::on_reply_to_us(RequestKind kind, uint8_t zone, uint32_t now_ms) {
   const bool expected = outstanding_.kind == kind && outstanding_.zone == zone;
-  // A reply nobody asked for that repeats the last one is a retransmission (SPEC §3.5), unless a
+  // A reply nobody asked for that repeats the last one is a retransmission, unless a
   // raw frame (which may have been a request) went out just before.
   const bool after_raw = raw_sent_ && now_ms - raw_sent_ms_ < cfg_.request_timeout_ms;
   // A late answer to another attempt of a retried request is not a retransmission either.
@@ -270,7 +271,7 @@ void Engine::set_link(bool up, uint32_t now_ms) {
   link_up_ = up;
   link_changed_ = true;
   if (up) {
-    // Session start (SPEC §3.6): send the configured event, and refresh turn-on volumes.
+    // Session start: send the configured event, if any, and refresh turn-on volumes.
     session_start_pending_ = cfg_.session_start != SessionStartEvent::kNone;
     schedule_turn_on_volume(0, now_ms);
   }
@@ -301,7 +302,7 @@ bool Engine::send_next(uint32_t now_ms) {
     }
   }
 
-  // Commands jump ahead of polls (SPEC §3.8). Some complete without sending anything.
+  // Commands jump ahead of polls. Some complete without sending anything.
   while (queue_count_ > 0) {
     const Command cmd = queue_[queue_head_];
     queue_head_ = (queue_head_ + 1) % kQueueDepth;

@@ -1,4 +1,4 @@
-// Engine tests against a scripted fake controller (SPEC §8): polling, replies, timeouts and link
+// Engine tests against a scripted fake controller: polling, replies, timeouts and link
 // state, command handling and priority polls, handshakes, keypad traffic and duplicates.
 #include <cstring>
 #include <unity.h>
@@ -142,7 +142,7 @@ class FakeController : public rnet::ByteIo {
     } else if (f.type == kSetData) {
       inject(handshake_to_us(static_cast<uint8_t>(zz + 1)));
     } else if (f.type == kEvent && f.body_len >= 10 && f.body[4] == 0xDE) {
-      // Set Volume event (SPEC §3.3): path 02 02 00, no source path, id DE 00, then the volume in
+      // Set Volume event (PDF §8.3.1): path 02 02 00, no source path, id DE 00, then the volume in
       // the timestamp field and the zone in the data field.
       volume[f.body[8]] = f.body[6];
     }
@@ -282,7 +282,7 @@ void test_frames_are_at_least_the_minimum_gap_apart() {
   }
 }
 
-// --- Handshakes (SPEC §3.5) ---
+// --- Handshakes (docs/rnet-notes.md M2.4) ---
 
 void test_no_data_ack_is_sent() {
   Rig r;

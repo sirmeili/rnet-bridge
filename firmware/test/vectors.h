@@ -1,5 +1,11 @@
-// Shared test data. SPEC §3.10 vectors are copied verbatim from the spec. Do not edit them to make
-// code pass (CLAUDE.md rule 2): fix the code instead.
+// Shared test vectors: RNET frames and their exact wire bytes. This file is the original.
+//
+// Never change a vector to make code pass: fix the code instead (CLAUDE.md rule 2). Change one only
+// with evidence from hardware or from Russound's PDF, and record that evidence in docs/rnet-notes.md.
+//
+// The bytes come from the PDF, checked by hand: the §13 hex tables, §6.2 (Menu), §11 (event
+// handshake) and §4.3.1 (checksum example). The PDF has errors, which are marked in the
+// transcription, docs/reference/russound-rnet-protocol.md.
 #pragma once
 
 #include <cstddef>
@@ -18,7 +24,7 @@ struct Vector {
 #define RNET_VECTOR(id, ...)                 \
   constexpr uint8_t id[] = {__VA_ARGS__};
 
-// SPEC §3.10
+// Each must encode to exactly these bytes, and decode back.
 RNET_VECTOR(kZone1VolumeUp, 0xF0, 0x00, 0x00, 0x7F, 0x00, 0x00, 0x70, 0x05, 0x02, 0x02, 0x00, 0x00,
             0x7F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x7B, 0xF7)
 RNET_VECTOR(kZone1VolumeDown, 0xF0, 0x00, 0x00, 0x7F, 0x00, 0x00, 0x70, 0x05, 0x02, 0x02, 0x00,
@@ -40,10 +46,10 @@ RNET_VECTOR(kZone6Source6, 0xF0, 0x00, 0x00, 0x7F, 0x00, 0x05, 0x70, 0x05, 0x02,
 RNET_VECTOR(kZone1Menu, 0xF0, 0x00, 0x00, 0x7F, 0x00, 0x00, 0x70, 0x05, 0x02, 0x02, 0x00, 0x00, 0xF1,
             0x40, 0x00, 0x00, 0x00, 0x20, 0x00, 0x01, 0x4E, 0xF7)
 RNET_VECTOR(kEventHandshake, 0xF0, 0x00, 0x00, 0x60, 0x00, 0x7D, 0x00, 0x02, 0x06, 0x5E, 0xF7)
-// "Checksum example (doc)" is not a complete frame (no full header); tested at codec level only.
+// The PDF's checksum example is not a complete frame (no full header); tested at codec level only.
 RNET_VECTOR(kChecksumExample, 0xF0, 0x00, 0x67, 0x7C, 0xF1, 0x0F, 0x59, 0xF7)
 
-// Every §3.10 vector that is a complete RNET frame.
+// Every vector that is a complete RNET frame.
 const Vector kFrameVectors[] = {
     {"Zone 1 Volume Up", kZone1VolumeUp, sizeof(kZone1VolumeUp)},
     {"Zone 1 Volume Down", kZone1VolumeDown, sizeof(kZone1VolumeDown)},

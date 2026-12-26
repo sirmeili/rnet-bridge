@@ -1,4 +1,4 @@
-# Soak monitor for the RNET Bridge (SPEC §9 M8). Build from the repo root:
+# Soak monitor for the RNET Bridge. Build from the repo root:
 #   docker build -t rnet-soak -f tools/soak/Dockerfile tools
 # Run (results in /data):
 #   docker run -d --name rnet-soak --restart unless-stopped \

@@ -1,4 +1,4 @@
-"""The rnet_bridge.send_raw debug service (SPEC §5.5)."""
+"""The rnet_bridge.send_raw debug service."""
 
 from __future__ import annotations
 

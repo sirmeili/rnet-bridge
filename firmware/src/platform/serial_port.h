@@ -1,4 +1,4 @@
-// Adapter between HardwareSerial and the engine's byte I/O interface (SPEC §4.2).
+// Adapter between HardwareSerial and the engine's byte I/O interface.
 #pragma once
 
 #include <Arduino.h>

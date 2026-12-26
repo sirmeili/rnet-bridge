@@ -1,9 +1,9 @@
-// M2 "first contact" serial console (SPEC §9 M2). Commands typed over USB serial build and send
-// RNET frames; every received frame is hex-dumped and decoded. Settings for the unverified protocol
-// details (ACK on/off and type, Zone On/Off source zone) can be changed at runtime, so the SPEC §11
-// checks run without reflashing. Type `help` for the command list.
+// Bring-up serial console. Commands typed over USB serial build and send RNET frames; every received
+// frame is hex-dumped and decoded. Settings for protocol details that could differ on another
+// controller (ACK on/off and type, Zone On/Off source zone) can be changed at runtime, so the checks
+// in docs/rnet-notes.md (M2) run without reflashing. Type `help` for the command list.
 //
-// This is a bring-up tool, not the engine (M3): it sends exactly what you type, with no queue, retries
+// This is a bring-up tool, not the engine: it sends exactly what you type, with no queue, retries
 // or polling.
 #pragma once
 
@@ -67,7 +67,7 @@ class Console {
   uint32_t now_ms_ = 0;
   Stats stats_{};
 
-  // Runtime settings for SPEC §11 checks.
+  // Runtime settings for the bring-up checks.
   bool auto_ack_ = false;
   uint8_t ack_type_;
   rnet::PowerSourceZone power_source_zone_ = rnet::PowerSourceZone::kZero;

@@ -1,4 +1,4 @@
-// Log ring buffer with level filtering (SPEC §4.2). Every line goes to USB serial; the API server
+// Log ring buffer with level filtering. Every line goes to USB serial; the API server
 // reads new lines from the ring and forwards them to subscribed WebSocket clients. printf() is safe
 // from any task (the async_tcp task logs OTA progress); line() is for the main loop.
 #pragma once
