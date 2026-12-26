@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+import logging
 from unittest.mock import patch
 
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
@@ -105,6 +106,23 @@ async def test_send_raw(hass: HomeAssistant, fake_bridge: FakeBridge) -> None:
             blocking=True,
         )
     assert err.value.translation_key == "command_invalid"
+
+
+async def test_send_raw_logs_the_result(
+    hass: HomeAssistant, fake_bridge: FakeBridge, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A successful raw send leaves the bytes and "ok" in the log."""
+    caplog.set_level(logging.INFO, "custom_components.rnet_bridge")
+    entry = make_entry(fake_bridge.port)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.services.async_call(
+        DOMAIN,
+        "send_raw",
+        {"config_entry_id": entry.entry_id, "hex": "F0 00 7F"},
+        blocking=True,
+    )
+    assert f"send_raw to {entry.title}: F0 00 7F: ok" in caplog.text
 
 
 async def test_send_raw_bad_entry(hass: HomeAssistant, fake_bridge: FakeBridge) -> None:

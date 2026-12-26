@@ -89,6 +89,29 @@ async def test_user_flow(hass: HomeAssistant, fake_bridge: FakeBridge) -> None:
     assert result["result"].unique_id == BRIDGE_ID
 
 
+async def test_zones_and_sources_default_to_enabled(
+    hass: HomeAssistant, fake_bridge: FakeBridge
+) -> None:
+    """Both forms start with everything enabled and named "Zone N" / "Source N"."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: "127.0.0.1", CONF_PORT: fake_bridge.port}
+    )
+    for step, expected in (("zones", _zones_input()), ("sources", _sources_input())):
+        assert result["step_id"] == step
+        schema = result["data_schema"]
+        assert schema is not None
+        assert {
+            str(key): key.description["suggested_value"] for key in schema.schema
+        } == expected
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], expected
+        )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
 async def test_user_cannot_connect(
     hass: HomeAssistant, fake_bridge: FakeBridge
 ) -> None:
