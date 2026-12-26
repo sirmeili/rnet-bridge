@@ -7,7 +7,7 @@ How the engineering skills should consume this repo's domain documentation when 
 - **`GLOSSARY.md`** at the repo root.
 - **`docs/adr/`**: read ADRs that touch the area you're about to work in.
 
-If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
+The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) adds to them when terms or decisions get resolved.
 
 ## File structure
 
@@ -15,16 +15,17 @@ This is a single-context repo:
 
 ```
 /
-├── GLOSSARY.md        ← created when the first term is resolved
-├── docs/adr/          ← created when the first ADR is recorded
-├── docs/SPEC.md       ← source of truth for scope and design
+├── GLOSSARY.md        ← what the project's words mean
+├── docs/adr/          ← why decisions were made
 ├── docs/protocol.md   ← firmware/integration API contract
+├── docs/hardware.md   ← parts, wiring, reserved pins
 ├── docs/rnet-notes.md ← hardware-verified findings
+├── docs/reference/    ← Russound's protocol document, with errata
 ├── firmware/
 └── custom_components/rnet_bridge/
 ```
 
-`CLAUDE.md` says when to read and update the existing docs. An ADR doesn't replace them: when a decision changes the spec, update `docs/SPEC.md` too.
+`CLAUDE.md`, "Where truth lives", says which source is authoritative for each question. When a decision changes, update its ADR or supersede it, and update any of these docs that the change makes wrong.
 
 ## Use the glossary's vocabulary
 
@@ -36,4 +37,4 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
-> _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+> _Contradicts ADR-0002 (config-free firmware), but worth reopening because…_

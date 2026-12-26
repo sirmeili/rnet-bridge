@@ -120,9 +120,15 @@ optional API token and OTA password.
 | `custom_components/rnet_bridge/` | Home Assistant integration |
 | `tools/` | `fake_bridge.py` (simulated bridge), `rnet_cli.py` (terminal client) |
 | `tests/` | Integration tests (pytest) |
-| `docs/SPEC.md` | Project specification |
-| `docs/protocol.md` | Network API contract between the firmware and the integration |
-| `docs/rnet-notes.md` | What was verified on real hardware |
+| [`docs/protocol.md`](docs/protocol.md) | Network API contract between the firmware and the integration |
+| [`docs/hardware.md`](docs/hardware.md) | Parts, wiring and reserved pins |
+| [`docs/rnet-notes.md`](docs/rnet-notes.md) | What was verified on real hardware |
+| [`docs/reference/`](docs/reference/russound-rnet-protocol.md) | Russound's protocol document, with its errors marked |
+| [`docs/dev-setup.md`](docs/dev-setup.md) | Setting up to build and test on Windows |
+| [`docs/adr/`](docs/adr/) | Why the main decisions were made |
+| [`GLOSSARY.md`](GLOSSARY.md) | What the project's words mean |
+
+Planned work and ideas are in the [GitHub issues](https://github.com/sirmeili/rnet-bridge/issues).
 
 ```bash
 cd firmware && pio test -e native && pio run -e esp32     # firmware tests and build
