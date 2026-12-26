@@ -24,6 +24,8 @@ class RnetButtonDescription(ButtonEntityDescription):
 
 BUTTONS: tuple[RnetButtonDescription, ...] = (
     # Does nothing on the CAA6.6 tested (SPEC §11 item 9): hidden until enabled.
+    # Kept for controllers that support it. It only affects zones with "System On
+    # Enable" set in the controller's programming.
     RnetButtonDescription(
         key="all_on",
         translation_key="all_on",

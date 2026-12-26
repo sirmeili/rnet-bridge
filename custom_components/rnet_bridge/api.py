@@ -196,6 +196,7 @@ class RnetBridgeClient:
             async with asyncio.timeout(CONNECT_TIMEOUT_S):
                 # No aiohttp heartbeat: the bridge pings us (autoping answers) and
                 # sends `link` every 30 s, which listen() uses as the liveness check.
+                # In tests, aiohttp's heartbeat timer outlived the socket.
                 self._ws = await self._session.ws_connect(url)
                 hello = await self._receive_json()
                 if hello.get("type") != "hello":

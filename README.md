@@ -39,7 +39,8 @@ up within about 3 seconds. Mute is emulated by the bridge (RNET has no mute): it
 
 Only one device can use the controller's RS-232 port: unplug anything else (for example a serial-to-network
 adapter) and remove Home Assistant's built-in `russound_rnet` integration. A 3D-printable case is in
-[`hardware/enclosure/`](hardware/enclosure/). Details and verified wiring: [docs/SPEC.md](docs/SPEC.md) §2.
+[`hardware/enclosure/`](hardware/enclosure/). Wiring, reserved pins and why it must be
+this board: [docs/hardware.md](docs/hardware.md).
 
 ## Install
 

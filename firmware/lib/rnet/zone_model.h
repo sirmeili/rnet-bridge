@@ -13,7 +13,7 @@ struct ZoneState {
   bool power;
   uint8_t source;  // 1-based. Only meaningful while the zone is on (SPEC §3.4)
   uint8_t volume;  // 0..50, as last reported by the controller
-  bool muted;      // emulated, RAM only
+  bool muted;      // emulated, RAM only: a reboot clears it, which is acceptable
   int8_t bass;     // -10..10
   int8_t treble;   // -10..10
   int8_t balance;  // -10..10, negative = left
@@ -44,8 +44,9 @@ class ZoneModel {
   bool mute(uint8_t zone, uint8_t& volume);
   bool unmute(uint8_t zone, uint8_t& volume);
   // Volume up/down by `delta` raw units, clamped to 0..50. Steps from the volume stored at mute time
-  // when muted, and unmutes. Steps from the last commanded volume until a poll confirms it, so
-  // repeated steps don't all start from the same stale value.
+  // when muted, and unmutes: from a stored 30, volume up sends 31, not 1. Steps from the
+  // last commanded volume until a poll confirms it, so repeated steps don't all start from the same
+  // stale value.
   bool step_volume(uint8_t zone, int delta, uint8_t& volume);
   // Records a Set Volume sent by the engine, as the base for the next step.
   void note_commanded_volume(uint8_t zone, uint8_t volume);
