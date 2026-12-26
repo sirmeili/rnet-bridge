@@ -1,7 +1,7 @@
 # RNET Bridge enclosure
 
-3D-printable case for the bridge hardware (SPEC §2): an Olimex ESP32-POE-ISO (rev J+) and an Olimex
-MOD-RS232 (rev A), mounted in a line.
+3D-printable case for the [bridge hardware](../../docs/hardware.md): an Olimex ESP32-POE-ISO (rev J+) and
+an Olimex MOD-RS232 (rev A), mounted in a line.
 
 ```
 front wall                                         back wall
@@ -184,7 +184,7 @@ Before wiring it to the ESP32-POE-ISO (not part of the model, but needed for the
   3.3 V data on GPIO32 (`pio run -e esp32-ledtest`). 3.3 V data is below the WS2812's 0.7 × VDD spec at 5 V,
   so if it ever glitches, power it from 3.3 V or add a level shifter.
 - [ ] **Connector**: the 0.8 mm plug doesn't fit the board's 2.54 mm EXT header. Cut it off and crimp
-  Dupont pins, or use an adapter or the WS2812 hub (see `docs/plans/status-led.md`). Inside the case, solder the
-  wires to the 5V, GND and GPIO32 holes rather than using Dupont jumpers (the hub's Dupont cable included): the
-  middle lid screw pad sits 17.9 mm above the board, over those pins, and a header plus Dupont housing stands
-  about 20 mm.
+  Dupont pins, or use an adapter or the WS2812 hub (see [issue
+  28](https://github.com/sirmeili/rnet-bridge/issues/28)). Inside the case, solder the wires to the 5V, GND
+  and GPIO32 holes rather than using Dupont jumpers (the hub's Dupont cable included): the middle lid screw
+  pad sits 17.9 mm above the board, over those pins, and a header plus Dupont housing stands about 20 mm.

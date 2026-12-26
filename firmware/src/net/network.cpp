@@ -13,8 +13,9 @@
 
 namespace {
 
-// Olimex ESP32-POE-ISO Ethernet (SPEC §2.2): LAN8720 at address 0, PHY power GPIO12, MDC GPIO23,
-// MDIO GPIO18, 50 MHz RMII clock output on GPIO17. Arduino core 2.0.17 argument order (SPEC §4.1).
+// Olimex ESP32-POE-ISO Ethernet (docs/hardware.md): LAN8720 at address 0, PHY power GPIO12, MDC
+// GPIO23, MDIO GPIO18, 50 MHz RMII clock output on GPIO17. Arduino core 2.0.17 argument order (see
+// platformio.ini).
 constexpr uint8_t kPhyAddr = 0;
 constexpr int kPhyPower = 12;
 constexpr int kPhyMdc = 23;
@@ -187,7 +188,8 @@ void Network::start_portal() {
   g_wm.setEnableConfigPortal(true);
   LOG_WARN("network: opening setup portal (AP %s)", ap);
   if (portal_hook_ != nullptr) {
-    portal_hook_(true);  // frees port 80 first
+    // Pauses the API: WiFiManager runs its own web server on port 80, the API's port.
+    portal_hook_(true);
   }
   g_wm.startConfigPortal(ap);
   portal_running_ = true;

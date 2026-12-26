@@ -1,4 +1,4 @@
-// RNET engine (SPEC §3.5-§3.8, §4.3): command queue, one outstanding request at a time, timeouts
+// RNET engine: command queue, one outstanding request at a time, timeouts
 // and retries, link state, and the polling scheduler. Feeds poll results into a ZoneModel.
 //
 // Pure C++17, no Arduino dependencies, no heap allocation. Byte I/O is injected through ByteIo and
@@ -24,17 +24,19 @@ class ByteIo {
   virtual void write(const uint8_t* bytes, size_t len) = 0;
 };
 
-// Timings default to SPEC §3.7/§3.8. Firmware fills this from config.h.
+// Timings and protocol options. The firmware sets some of them from config.h (src/main.cpp).
 struct EngineConfig {
   uint32_t request_timeout_ms = 500;
-  uint8_t request_retries = 2;
-  uint32_t min_frame_gap_ms = 50;
+  uint8_t request_retries = 2;         // requests only: a command is checked by the poll after it
+  uint32_t min_frame_gap_ms = 50;      // the PDF suggests about 100 ms when not handshaking
   uint8_t link_down_timeouts = 5;      // consecutive request timeouts
-  uint32_t poll_interval_ms = 500;     // round robin: one zone per interval
+  // Round robin: one zone per interval, about 3 s for all six. Every zone is polled, because the
+  // firmware doesn't know which ones are enabled in Home Assistant (docs/adr/0002).
+  uint32_t poll_interval_ms = 500;
   uint32_t priority_poll_delay_ms = 150;
-  uint32_t turn_on_volume_poll_ms = 60000;
+  uint32_t turn_on_volume_poll_ms = 60000;  // per zone; all-zone-info doesn't include it
   uint32_t inter_byte_timeout_ms = 50;
-  bool send_data_ack = false;          // SPEC §3.5: not needed for keypad 0x70
+  bool send_data_ack = false;          // not needed for keypad 0x70 (docs/rnet-notes.md M2.4)
   uint8_t data_handshake_type = 0x02;
   SessionStartEvent session_start = SessionStartEvent::kNone;
   PowerSourceZone power_source_zone = PowerSourceZone::kZero;

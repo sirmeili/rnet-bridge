@@ -19,14 +19,15 @@ CONF_ZONES: Final = "zones"
 CONF_SOURCES: Final = "sources"
 CONF_ENABLED: Final = "enabled"
 
-# Commands wait this long for their `result` (SPEC §5.4).
+# Commands wait this long for their `result`.
+# The bridge has no timeout error: it never waits on the controller for a command.
 COMMAND_TIMEOUT_S: Final = 5.0
 CONNECT_TIMEOUT_S: Final = 10.0
-# The bridge sends `link` at least every 30 s (docs/protocol.md); silence this long
-# means the connection is dead.
+# The bridge sends `link` at least every 30 s (docs/protocol.md), so silence for more
+# than two of those means the connection is dead.
 LISTEN_TIMEOUT_S: Final = 75.0
 
-# Reconnect backoff (SPEC §5.2).
+# Reconnect backoff.
 RECONNECT_MIN_S: Final = 1.0
 RECONNECT_MAX_S: Final = 60.0
 # After this many failed reconnects in a row (and every as many after), look the

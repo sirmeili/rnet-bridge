@@ -1,4 +1,4 @@
-"""RNET link counters on the controller device (SPEC §5.4)."""
+"""RNET link counters on the controller device."""
 
 from __future__ import annotations
 

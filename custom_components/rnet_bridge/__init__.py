@@ -1,4 +1,4 @@
-"""The Russound RNET Bridge integration (SPEC §5)."""
+"""The Russound RNET Bridge integration."""
 
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RnetConfigEntry) -> bool
             translation_domain=DOMAIN, translation_key="invalid_auth"
         ) from err
     except RnetBridgeProtocolError as err:
-        # Firmware and integration must be updated together (SPEC §4.5).
+        # Firmware and integration must be updated together (docs/adr/0004).
         async_create_proto_issue(hass, entry, err.proto)
         raise ConfigEntryError(
             translation_domain=DOMAIN,
@@ -109,7 +109,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RnetConfigEntry) -> bool
 
     coordinator.start()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    # The options flow changes zones/sources: reload to rebuild entities (SPEC §5.3).
+    # The options flow changes zones/sources: reload to rebuild entities.
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
 
@@ -159,7 +159,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: RnetConfigEntry) ->
 def _async_remove_stale_devices(
     hass: HomeAssistant, entry: RnetConfigEntry, bridge_id: str
 ) -> None:
-    """Remove zone devices for zones that are now disabled (SPEC §5.3)."""
+    """Remove zone devices for zones that are now disabled."""
     registry = dr.async_get(hass)
     wanted = {controller_identifier(bridge_id)} | {
         zone_identifier(bridge_id, z)

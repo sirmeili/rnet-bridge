@@ -1,6 +1,6 @@
-// USB serial front end for the engine (SPEC §9 M3): prints zone state when it changes, link
-// changes and periodic stats, and accepts typed commands that go through the engine's queue. A
-// stand-in for the network API until M4. Type `help` for the command list.
+// USB serial front end for the engine: prints zone state when it changes, link
+// changes and periodic stats, and accepts typed commands that go through the engine's queue. For
+// debugging without the network API. Type `help` for the command list.
 #pragma once
 
 #include <Arduino.h>

@@ -1,4 +1,4 @@
-// Setup/loop for the `esp32-console` build env: the M2 bring-up console (SPEC §9 M2). Kept for
+// Setup/loop for the `esp32-console` build env: the bring-up console. Kept for
 // bring-up on other controller models and for checking protocol details that don't match later.
 #include <Arduino.h>
 

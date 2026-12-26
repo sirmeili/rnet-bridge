@@ -1,4 +1,4 @@
-"""Config flow: manual and zeroconf, errors, zones and sources (SPEC §5.3)."""
+"""Config flow: manual and zeroconf, errors, zones and sources."""
 
 from __future__ import annotations
 

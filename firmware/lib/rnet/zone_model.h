@@ -1,4 +1,4 @@
-// Six-zone state cache with change detection and mute emulation (SPEC §4.3).
+// Six-zone state cache with change detection and mute emulation.
 // Pure C++17, no Arduino dependencies, no heap allocation. Zones are 1-based.
 #pragma once
 
@@ -11,9 +11,9 @@ namespace rnet {
 struct ZoneState {
   bool valid;  // false until the first successful poll of this zone
   bool power;
-  uint8_t source;  // 1-based. Only meaningful while the zone is on (SPEC §3.4)
+  uint8_t source;  // 1-based. Only meaningful while the zone is on (docs/rnet-notes.md M2.3)
   uint8_t volume;  // 0..50, as last reported by the controller
-  bool muted;      // emulated, RAM only
+  bool muted;      // emulated, RAM only: a reboot clears it, which is acceptable
   int8_t bass;     // -10..10
   int8_t treble;   // -10..10
   int8_t balance;  // -10..10, negative = left
@@ -26,7 +26,7 @@ struct ZoneState {
 
 class ZoneModel {
  public:
-  // Volume restored by unmute when the volume stored at mute time was 0 (SPEC §4.3).
+  // Volume restored by unmute when the volume stored at mute time was 0.
   static constexpr uint8_t kUnmuteDefaultVolume = 10;
 
   ZoneModel();
@@ -44,8 +44,9 @@ class ZoneModel {
   bool mute(uint8_t zone, uint8_t& volume);
   bool unmute(uint8_t zone, uint8_t& volume);
   // Volume up/down by `delta` raw units, clamped to 0..50. Steps from the volume stored at mute time
-  // when muted, and unmutes. Steps from the last commanded volume until a poll confirms it, so
-  // repeated steps don't all start from the same stale value.
+  // when muted, and unmutes: from a stored 30, volume up sends 31, not 1. Steps from the
+  // last commanded volume until a poll confirms it, so repeated steps don't all start from the same
+  // stale value.
   bool step_volume(uint8_t zone, int delta, uint8_t& volume);
   // Records a Set Volume sent by the engine, as the base for the next step.
   void note_commanded_volume(uint8_t zone, uint8_t volume);

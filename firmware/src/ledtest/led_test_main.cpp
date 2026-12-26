@@ -11,7 +11,7 @@ namespace {
 
 constexpr uint8_t kLedPin = 32;
 constexpr uint32_t kStepMs = 1000;
-// User button: input-only, external pull-up on the board, low when pressed (SPEC §2.2).
+// User button: input-only, external pull-up on the board, low when pressed (docs/hardware.md).
 constexpr uint8_t kButtonPin = 34;
 constexpr uint32_t kDebounceMs = 30;
 

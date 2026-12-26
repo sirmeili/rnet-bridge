@@ -1,6 +1,7 @@
-// Duplicate-reply detection (SPEC §3.5). If the controller does not accept our ACK, it retransmits
-// the same reply about 2.5 s later. A received frame counts as a duplicate when its wire bytes match
-// a frame received since our last transmission. Repeated polls that legitimately return the same
+// Duplicate-reply detection, for the bring-up console. The PDF (§7) says the controller re-sends a
+// reply about 2.5 s later if it gets no ACK. The CAA6.6 never did that to us (docs/rnet-notes.md
+// M2.4), but another controller might. A received frame counts as a duplicate when its wire bytes
+// match a frame received since our last transmission. Repeated polls that legitimately return the same
 // bytes are not flagged, because each poll is a transmission that clears the history.
 #pragma once
 

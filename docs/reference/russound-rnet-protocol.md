@@ -48,7 +48,8 @@ CAM, CAA and CAS controllers.
 
 > **Note (project).** According to this table, the **CAA66 does not support Set All Zones On** (All Zones
 > Off is supported). All Zone Info is only *partially* supported on the CAA66. §8.12 says the Party Mode
-> and DND fields are unavailable there. Verify All On on hardware.
+> and DND fields are unavailable there. On the CAA6.6 tested, All On did nothing and All Off worked
+> (2026-11-02, `../rnet-notes.md` M2.9).
 
 > **Erratum (minor).** "Displaying a String" is listed on page 40. It starts on page 41.
 
@@ -555,7 +556,7 @@ Data can be requested discretely for each zone parameter, or all of the Zone inf
 in a single message.
 
 > **Note (project).** The format of this Acknowledge message is never given. §11 shows only an *event*
-> handshake. See SPEC §3.5 / §11.
+> handshake. On the CAA6.6 a sender with keypad ID 0x70 doesn't need to send one (`../rnet-notes.md` M2.4).
 
 ## 8 Zones
 
@@ -601,7 +602,7 @@ Value F0 cc 00 7F cc zz kk 05 02 02 00 00 F1 23 00 ## 00 zz 00 01 xx F7
 > - §13 table: `F0 00 00 7F 00 00 70 05 02 02 00 00 F1 23 00 01 00 01 00 01 13 F7`
 > - this template: `F0 00 00 7F 00 01 70 05 02 02 00 00 F1 23 00 01 00 01 00 01 14 F7`
 >
-> Which form the CAA6.6 needs, or whether it accepts both, is to be verified on hardware (M2).
+> The CAA6.6 accepts both (2026-11-02, `../rnet-notes.md` M2.3). The bridge sends the §13 form.
 
 #### 8.1.2 Get State
 
@@ -718,9 +719,9 @@ Value F0 cc zz kk cc 00 7F 00 00 04 02 00 zz 01 00 00 01 00 01 00 ## xx F7
 
 - Byte #21 = Volume Level -1
 
-> **Erratum (suspected).** "Volume Level -1" is probably a copy-paste from §8.2.2 ("source number -1").
-> Everywhere else, volume is the raw 0x00–0x32 value with no offset (§8.3.1, §8.12 byte 23). Verify on
-> hardware.
+> **Erratum (confirmed on hardware).** "Volume Level -1" is a copy-paste from §8.2.2 ("source number -1").
+> Everywhere else, volume is the raw 0x00–0x32 value with no offset (§8.3.1, §8.12 byte 23). Confirmed
+> 2026-11-02 (`../rnet-notes.md` M2.10).
 
 ### 8.4 Bass
 
@@ -968,10 +969,11 @@ Value F0 cc zz kk cc 00 7F 00 00 04 02 00 zz 01 00 00 00 01 00 01 00 ## xx F7
 
 - Byte #22 = Turn On Volume level (0x00 - 0x32, 0x00 = 0 ... 0x32 = 100)
 
-> **Erratum (suspected).** The reply path `04 02 00 zz 01 00 00` was copied from Get Volume (§8.3.2).
+> **Erratum (confirmed on hardware).** The reply path `04 02 00 zz 01 00 00` was copied from Get Volume (§8.3.2).
 > Following the pattern of every other
-> Get Zone Param reply (§8.4.3–§8.7.3), the expected reply is
-> `F0 cc zz kk cc 00 7F 00 00 05 02 00 zz 00 04 00 00 01 00 01 00 ## xx F7`. Verify on hardware.
+> Get Zone Param reply (§8.4.3–§8.7.3), the real reply is
+> `F0 cc zz kk cc 00 7F 00 00 05 02 00 zz 00 04 00 00 01 00 01 00 ## xx F7`. Confirmed 2026-11-02
+> (`../rnet-notes.md` M2.6).
 
 ### 8.9 Background Color
 
@@ -1381,8 +1383,9 @@ Value F0 00 00 60 00 7D 00 02 06 5E F7
 
 > **Note (project).** This is the only handshake frame in the document, and it is an *event* handshake
 > (type `06`). The *data* handshake that §7 requires after a controller's Set Data reply is never shown.
-> The keypad-ID-0x70 note above refers to Peripheral Sources. Whether it also means the controller skips
-> handshaking for a 0x70 sender is unknown and is to be tested in M2 (SPEC §11).
+> The keypad-ID-0x70 note above refers to Peripheral Sources. It holds for the bridge too:
+> the CAA6.6 never re-sent a reply to a 0x70 sender that didn't acknowledge it (`../rnet-notes.md` M2.4).
+> The controller's own data handshakes, and those from keypads, use type `02`.
 
 ## 12 ASCII Character Set to HEX Conversion Chart
 
@@ -1588,20 +1591,22 @@ the value printed in the PDF.
 ## Appendix A: Errata index
 
 Added by the RNET Bridge project. "Suspected" means the item is inferred from the document's own
-consistency and still needs hardware confirmation.
+consistency and still needs hardware confirmation. "Verified" items were checked on a CAA6.6 on 2026-11-02;
+the evidence is in [`../rnet-notes.md`](../rnet-notes.md).
 
 | § | Item | Status |
 |---|---|---|
 | Quick Ref | "Displaying a String" page number is 41, not 40 | Minor |
+| 2 | An Event is said to be needed before zone Get/Set | Verified: not needed on the CAA6.6 (M2.2) |
 | 2 | Set/Get messages are in section 8, not 7 | Minor |
 | 3.1 | Data bits not stated; 8N1 | Omission |
 | 6.2 | Zone 3 Record checksum printed `49`, correct `4F` | Confirmed (arithmetic) |
 | 6.2 | Zone 1 Menu break-out checksum printed `7B`, correct `4E` | Confirmed (arithmetic) |
-| 8.1.1 vs 13 | Zone On/Off Source Zone ID: `zz` in the template, `00` in the hex table | Open (verify in M2) |
-| 8.3.2 | Get Volume reply "Volume Level -1" | Suspected |
+| 8.1.1 vs 13 | Zone On/Off Source Zone ID: `zz` in the template, `00` in the hex table | Verified: both work (M2.3) |
+| 8.3.2 | Get Volume reply "Volume Level -1" | Verified error: there is no offset (M2.10) |
 | 8.8.1 | Turn On Volume Plus/Minus described as "More Left/More Right" | Confirmed (copy-paste) |
-| 8.8.3 | Turn On Volume reply path copied from Get Volume | Suspected (verify in M2) |
+| 8.8.3 | Turn On Volume reply path copied from Get Volume | Verified error: the path is `05 02 00 zz 00 04` (M2.6) |
 | 9.1, 9.2 | ASCII chart is section 12, not 11 | Minor |
 | 10.3 | Referenced Field ID table is missing | Omission |
-| 11 | Data-handshake (ACK) frame format not given | Open (verify in M2) |
+| 11 | Data-handshake (ACK) frame format not given | Verified: type `02`, and not needed from keypad ID 0x70 (M2.4) |
 | 12 | 0x2C rendered as `‘`; it is a comma | Minor |

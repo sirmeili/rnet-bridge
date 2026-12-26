@@ -1,4 +1,4 @@
-// ArduinoOTA for development uploads (`pio run -t upload --upload-port <host>`, SPEC §4.6). The
+// ArduinoOTA for development uploads (`pio run -t upload --upload-port <host>`). The
 // release path is POST /api/ota in api_server.
 #pragma once
 

@@ -1,5 +1,5 @@
 // mDNS advertisement `_rnetbridge._tcp` with TXT id/fw/proto (docs/protocol.md). Restarted on every
-// interface change so the new address is announced (SPEC §4.4).
+// interface change so the new address is announced.
 #pragma once
 
 namespace mdns {
