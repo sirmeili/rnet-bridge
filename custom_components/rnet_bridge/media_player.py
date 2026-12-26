@@ -1,4 +1,4 @@
-"""One media player per enabled zone (SPEC §5.4)."""
+"""One media player per enabled zone."""
 
 from __future__ import annotations
 
@@ -66,12 +66,12 @@ class RnetZoneMediaPlayer(RnetZoneEntity, MediaPlayerEntity):
     @property
     def volume_level(self) -> float:
         """0..1 from raw 0..50. For a zone that is off the CAA6.6 reports its
-        turn-on volume here (SPEC §3.4)."""
+        turn-on volume here (docs/rnet-notes.md, M3 engine check)."""
         return self.zone_state.volume / MAX_VOLUME
 
     @property
     def is_volume_muted(self) -> bool:
-        """Emulated mute (SPEC §4.3)."""
+        """Mute, which the bridge emulates (docs/protocol.md)."""
         return self.zone_state.muted
 
     @property

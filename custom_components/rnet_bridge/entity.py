@@ -1,4 +1,4 @@
-"""Base entities and device info for the controller and zone devices (SPEC §5.4)."""
+"""Base entities and device info for the controller and zone devices."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from .coordinator import RnetBridgeCoordinator
 # only has via_device, so use whichever this HA has.
 _HAS_VIA_DEVICE_ID = "via_device_id" in DeviceInfo.__annotations__
 # DeviceInfo.suggested_area is deprecated from 2026.9 ("use code which ignores
-# suggested_area"); SPEC §5.4 asks for it, so only set it where it is still wanted.
+# suggested_area"), so only suggest the zone name as the area on older versions.
 _SUGGEST_AREA = (MAJOR_VERSION, MINOR_VERSION) < (2026, 9)
 
 
@@ -33,7 +33,7 @@ def zone_identifier(bridge_id: str, zone: int) -> tuple[str, str]:
 
 
 def zone_name(options: Mapping[str, Any], zone: int) -> str:
-    """The configured zone name (SPEC §5.3)."""
+    """The configured zone name."""
     return str(options[CONF_ZONES][str(zone)].get("name") or f"Zone {zone}")
 
 
@@ -81,7 +81,7 @@ class RnetZoneEntity(RnetEntity):
     """An entity on a zone device.
 
     Unavailable when the WebSocket is down, the RNET link is down, or the zone
-    hasn't been polled yet (valid:false) (SPEC §5.4).
+    hasn't been polled yet (valid:false).
     """
 
     def __init__(

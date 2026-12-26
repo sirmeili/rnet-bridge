@@ -1,4 +1,4 @@
-// Tests for the M2 diagnostic helpers: hex text, frame descriptions, duplicate detection, the
+// Tests for the diagnostic helpers: hex text, frame descriptions, duplicate detection, the
 // parser's raw-wire access, and the Zone On/Off source-zone option.
 #include <cstring>
 #include <unity.h>
@@ -164,7 +164,7 @@ void test_parser_exposes_last_wire_bytes() {
   TEST_ASSERT_EQUAL_size_t(0, p.last_wire_len());
 }
 
-// --- Zone On/Off source-zone option (SPEC §11 item 8) ---
+// --- Zone On/Off source-zone option (docs/rnet-notes.md M2.3) ---
 
 void test_zone_power_source_zone_variant() {
   WireFrame out{};

@@ -1,4 +1,4 @@
-"""Bass, treble, balance and turn-on volume per zone (SPEC §5.4)."""
+"""Bass, treble, balance and turn-on volume per zone."""
 
 from __future__ import annotations
 

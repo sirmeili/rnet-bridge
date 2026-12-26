@@ -1,4 +1,4 @@
-# Tooling for the Home Assistant integration, tests and tools (SPEC §7). Not a package.
+# Tooling for the Home Assistant integration, tests and tools. Not a package.
 
 [tool.ruff]
 target-version = "py314"

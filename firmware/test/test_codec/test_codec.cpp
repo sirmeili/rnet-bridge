@@ -1,4 +1,4 @@
-// Codec tests: checksum, escaping, frame building, streaming parser and resync (SPEC §3.1, §8).
+// Codec tests: checksum, escaping, frame building, streaming parser and resync (PDF §4).
 #include <unity.h>
 
 #include "../vectors.h"
@@ -151,7 +151,7 @@ void test_parser_rejects_stray_high_byte() {
 
 void test_parser_rejects_short_frame() {
   FrameParser p;
-  // Valid checksum but only 4 content bytes: the doc's checksum example is not a full frame.
+  // Valid checksum but only 4 content bytes: the PDF's checksum example is not a full frame.
   TEST_ASSERT_EQUAL(ParseResult::kMalformed, feed_all(p, kChecksumExample, sizeof(kChecksumExample)));
   const uint8_t empty[] = {0xF0, 0xF7};
   TEST_ASSERT_EQUAL(ParseResult::kMalformed, feed_all(p, empty, sizeof(empty)));

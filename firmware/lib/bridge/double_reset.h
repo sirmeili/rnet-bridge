@@ -1,4 +1,4 @@
-// Double-reset detection (SPEC §4.4): pressing reset twice within 3 s forces the setup portal,
+// Double-reset detection: pressing reset twice within 3 s forces the setup portal,
 // because the board has no spare button outside the case. A flag is stored in NVS at boot and
 // cleared 3 s later; finding it already set at boot means the previous boot was reset within 3 s.
 // The storage is the caller's; this class only decides. Pure C++17.

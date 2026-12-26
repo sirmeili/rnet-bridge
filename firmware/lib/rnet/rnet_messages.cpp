@@ -258,7 +258,7 @@ ReplyResult parse_all_zone_info(const Frame& frame, ZoneInfo& out) {
   out.balance = balance;
   out.system_on = d[7] == 1;
   out.shared_source = d[8] == 1;
-  // d[9] party mode and d[10] DND are not supported on the CAA6.6 (SPEC §3.4): ignored.
+  // d[9] party mode and d[10] DND are not supported on the CAA6.6 (PDF §8.12.1): ignored.
   return ReplyResult::kOk;
 }
 

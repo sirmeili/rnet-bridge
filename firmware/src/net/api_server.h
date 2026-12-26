@@ -1,4 +1,4 @@
-// HTTP and WebSocket API, proto 1 (docs/protocol.md, SPEC §4.5).
+// HTTP and WebSocket API, proto 1 (docs/protocol.md).
 //
 // Threading: ESPAsyncWebServer runs its callbacks on the async_tcp task, but the engine and model
 // belong to the main loop. WebSocket events are copied onto a FreeRTOS queue and handled in loop().

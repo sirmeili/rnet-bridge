@@ -1,4 +1,4 @@
-"""Options flow: zones and sources can change at any time (SPEC §5.3)."""
+"""Options flow: zones and sources can change at any time."""
 
 from __future__ import annotations
 

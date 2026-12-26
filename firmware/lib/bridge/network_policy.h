@@ -1,5 +1,5 @@
-// Ethernet-first, Wi-Fi-fallback decisions (SPEC §4.4), separated from the radio and PHY drivers so
-// the rules can be tested on the host. The device code reports what it sees each tick and applies
+// Ethernet-first, Wi-Fi-fallback decisions (docs/adr/0006), separated from the radio and PHY drivers
+// so the rules can be tested on the host. The device code reports what it sees each tick and applies
 // the returned plan. Pure C++17, no Arduino dependencies.
 #pragma once
 

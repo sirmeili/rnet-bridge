@@ -1,4 +1,4 @@
-"""Loudness per zone (SPEC §5.4)."""
+"""Loudness per zone."""
 
 from __future__ import annotations
 

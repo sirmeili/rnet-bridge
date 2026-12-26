@@ -16,7 +16,7 @@ NetPlan NetworkPolicy::update(uint32_t now_ms, const NetInputs& in) {
 
   NetPlan plan{false, forced_, Iface::kNone};
   if (in.eth_has_ip) {
-    // Ethernet wins whenever it has an address. Wi-Fi is dropped (SPEC §4.4).
+    // Ethernet wins whenever it has an address. Wi-Fi is dropped (docs/adr/0006).
     boot_wait_over_ = true;
     wifi_failing_ = false;
     plan.serving = Iface::kEthernet;
