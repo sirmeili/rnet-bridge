@@ -661,6 +661,155 @@ void test_partial_frame_dropped_after_inter_byte_timeout() {
   TEST_ASSERT_TRUE(r.engine.link_up());
 }
 
+// --- Rules about what is not sent, and what is not counted ---
+
+size_t count_event(const FakeController& io, uint8_t type, size_t from) {
+  size_t n = 0;
+  for (size_t i = from; i < io.count(); ++i) {
+    n += io.sent(i).frame.type == type ? 1 : 0;
+  }
+  return n;
+}
+
+void test_command_waits_for_the_outstanding_request() {
+  Rig r;
+  r.bring_up();
+  r.io.responsive = false;
+  const size_t before = r.io.count();
+  while (r.io.count() == before) {
+    r.run_for(0);  // one tick, until the next poll goes out
+  }
+  const size_t poll = before;
+  TEST_ASSERT_EQUAL_HEX8(kRequest, r.io.sent(poll).frame.type);
+  r.submit(CommandType::kSetPower, 4, 0);
+  r.run_for(1400);
+  // The poll is still waiting for its reply: only its two retries have been sent.
+  TEST_ASSERT_EQUAL_size_t(poll + 3, r.io.count());
+  TEST_ASSERT_EQUAL_size_t(0, count_event(r.io, kEvent, poll));
+  r.run_for(200);  // the poll gives up at 1500 ms, and the command is next
+  WireFrame off{};
+  TEST_ASSERT_TRUE(rnet::build_zone_power(4, false, off));
+  TEST_ASSERT_TRUE(same_wire(r.io.sent(poll + 3), off));
+}
+
+void test_commands_are_never_retried() {
+  Rig r;
+  r.bring_up();
+  // Neither an event nor a Set Data is sent again, although the controller stays silent. Two
+  // rounds, because the link goes down after five timeouts.
+  const CommandType types[] = {CommandType::kSetPower, CommandType::kSetParam};
+  const uint8_t wire_types[] = {kEvent, kSetData};
+  for (size_t k = 0; k < 2; ++k) {
+    r.io.responsive = true;
+    r.run_for(3000);
+    TEST_ASSERT_TRUE(r.engine.link_up());
+    const size_t before = r.io.count();
+    r.submit(types[k], 3, 1);
+    while (count_event(r.io, wire_types[k], before) == 0) {
+      r.run_for(0);
+    }
+    r.io.responsive = false;
+    r.run_for(5000);
+    TEST_ASSERT_EQUAL_size_t(1, count_event(r.io, wire_types[k], before));
+  }
+}
+
+void test_a_reply_restarts_the_count_towards_link_down() {
+  Rig r;
+  r.bring_up();
+  for (int round = 0; round < 2; ++round) {
+    r.io.responsive = false;
+    const uint32_t before = r.engine.stats().timeouts;
+    while (r.engine.stats().timeouts < before + 4) {
+      r.run_for(0);
+    }
+    r.io.responsive = true;
+    r.io.inject(zone_info_reply(1, true, 2, 30));
+    r.run_for(1000);
+  }
+  // Eight timeouts, but never five in a row.
+  TEST_ASSERT_TRUE(r.engine.link_up());
+  TEST_ASSERT_FALSE(r.engine.take_link_changed());
+}
+
+void test_controller_handshake_brings_the_link_up() {
+  Rig r;
+  r.io.responsive = false;
+  r.run_for(10);
+  TEST_ASSERT_FALSE(r.engine.link_up());
+  r.io.inject(handshake_to_us(3));
+  r.run_for(1);
+  TEST_ASSERT_TRUE(r.engine.link_up());
+}
+
+void test_link_recovery_restarts_the_session() {
+  EngineConfig cfg;
+  cfg.session_start = rnet::SessionStartEvent::kDeviceRestart;
+  Rig r(cfg);
+  r.bring_up();
+  r.io.responsive = false;
+  while (r.engine.link_up()) {
+    r.run_for(0);
+  }
+  r.io.turn_on_volume[4] = 41;  // changed while the link was down
+  const size_t before = r.io.count();
+  r.io.responsive = true;
+  r.run_for(2500);
+  TEST_ASSERT_EQUAL_size_t(1, count_event(r.io, kEvent, before));
+  // Turn-on volumes are read again at once, not at their next 60 s poll.
+  TEST_ASSERT_EQUAL_UINT8(41, r.model.zone(5).turn_on_volume);
+}
+
+void test_corrupted_frame_is_counted_and_changes_nothing() {
+  Rig r;
+  r.bring_up();
+  WireFrame bad = zone_info_reply(1, true, 2, 49);
+  bad.bytes[bad.len - 2] ^= 0x01;
+  r.io.inject(bad);
+  r.run_for(5);
+  TEST_ASSERT_EQUAL_UINT32(1, r.engine.stats().checksum_errors);
+  TEST_ASSERT_EQUAL_UINT8(30, r.model.zone(1).volume);
+}
+
+void test_unknown_frame_to_the_bridge_is_discarded() {
+  Rig r;
+  r.bring_up();
+  // Set Data addressed to the bridge with a path it never asks for, and an unknown message type.
+  const uint8_t body[] = {0x00, 0x03, 0x02, 0x00, 0x09, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x05};
+  const uint8_t types[] = {kSetData, 0x06};
+  for (uint8_t type : types) {
+    FrameBuilder b({0x00, 0x00, 0x70}, rnet::kController, type);
+    b.put(body, sizeof(body));
+    WireFrame w{};
+    TEST_ASSERT_TRUE(b.finish(w));
+    r.io.inject(w);
+  }
+  r.run_for(5);
+  TEST_ASSERT_EQUAL_UINT32(0, r.engine.stats().checksum_errors);
+  TEST_ASSERT_EQUAL_UINT32(0, r.engine.stats().dropped);
+  TEST_ASSERT_EQUAL_UINT32(0, r.engine.stats().duplicate_replies);
+  TEST_ASSERT_EQUAL_HEX8(0, r.model.take_changed());
+}
+
+void test_mute_before_first_poll_is_invalid() {
+  Rig r;
+  r.run_for(10);  // link up, only zone 1 polled so far
+  r.submit(CommandType::kSetMute, 5, 1, ZoneParam::kBass, 9);
+  r.run_for(60);
+  TEST_ASSERT_EQUAL(CommandError::kInvalid, r.result().error);
+}
+
+void test_unmute_of_a_zone_muted_at_zero_sets_volume_10() {
+  Rig r;
+  r.io.volume[0] = 0;
+  r.bring_up();
+  r.submit(CommandType::kSetMute, 1, 1);
+  r.run_for(400);
+  r.submit(CommandType::kSetMute, 1, 0);
+  r.run_for(400);
+  TEST_ASSERT_EQUAL_UINT8(10, r.io.volume[0]);
+}
+
 // --- Raw frames and frame tracing ---
 
 void test_raw_frame_is_sent_as_is() {
@@ -861,6 +1010,15 @@ int main() {
   RUN_TEST(test_late_answers_to_a_retried_request_are_not_duplicates);
   RUN_TEST(test_late_answer_after_a_failed_request_is_not_a_duplicate);
   RUN_TEST(test_partial_frame_dropped_after_inter_byte_timeout);
+  RUN_TEST(test_command_waits_for_the_outstanding_request);
+  RUN_TEST(test_commands_are_never_retried);
+  RUN_TEST(test_a_reply_restarts_the_count_towards_link_down);
+  RUN_TEST(test_controller_handshake_brings_the_link_up);
+  RUN_TEST(test_link_recovery_restarts_the_session);
+  RUN_TEST(test_corrupted_frame_is_counted_and_changes_nothing);
+  RUN_TEST(test_unknown_frame_to_the_bridge_is_discarded);
+  RUN_TEST(test_mute_before_first_poll_is_invalid);
+  RUN_TEST(test_unmute_of_a_zone_muted_at_zero_sets_volume_10);
   RUN_TEST(test_raw_frame_is_sent_as_is);
   RUN_TEST(test_raw_frame_limits);
   RUN_TEST(test_raw_frame_with_link_down_fails);

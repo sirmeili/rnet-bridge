@@ -71,6 +71,24 @@ void test_each_field_change_is_detected() {
   TEST_ASSERT_EQUAL_HEX8(1u << 5, m.take_changed());
 }
 
+void test_every_polled_field_is_compared() {
+  using Edit = void (*)(ZoneInfo&);
+  const Edit edits[] = {
+      [](ZoneInfo& z) { z.power = false; },        [](ZoneInfo& z) { z.source = 5; },
+      [](ZoneInfo& z) { z.volume = 16; },          [](ZoneInfo& z) { z.bass = 1; },
+      [](ZoneInfo& z) { z.treble = 1; },           [](ZoneInfo& z) { z.balance = 1; },
+      [](ZoneInfo& z) { z.loudness = true; },      [](ZoneInfo& z) { z.system_on = false; },
+      [](ZoneInfo& z) { z.shared_source = true; },
+  };
+  for (Edit edit : edits) {
+    ZoneModel m = polled(6, 15);
+    ZoneInfo z = info(6, 15);
+    edit(z);
+    m.apply(z);
+    TEST_ASSERT_EQUAL_HEX8(1u << 5, m.take_changed());
+  }
+}
+
 void test_invalid_zone_numbers_are_ignored() {
   ZoneModel m;
   m.apply(info(0, 10));
@@ -166,6 +184,14 @@ void test_mute_right_after_set_volume_stores_commanded_volume() {
   TEST_ASSERT_EQUAL_UINT8(40, v);
 }
 
+void test_mute_is_forgotten_after_a_restart() {
+  // Mute lives in RAM only. A restarted bridge sees a zone muted earlier as an ordinary zone at 0.
+  ZoneModel m = polled(1, 0);
+  TEST_ASSERT_FALSE(m.zone(1).muted);
+  uint8_t v = 99;
+  TEST_ASSERT_FALSE(m.unmute(1, v));
+}
+
 // --- Volume steps ---
 
 void test_step_needs_a_polled_zone() {
@@ -232,6 +258,7 @@ int main() {
   RUN_TEST(test_first_poll_marks_valid_and_changed);
   RUN_TEST(test_identical_poll_is_not_a_change);
   RUN_TEST(test_each_field_change_is_detected);
+  RUN_TEST(test_every_polled_field_is_compared);
   RUN_TEST(test_invalid_zone_numbers_are_ignored);
   RUN_TEST(test_turn_on_volume);
   RUN_TEST(test_mute_needs_a_polled_zone);
@@ -241,6 +268,7 @@ int main() {
   RUN_TEST(test_mute_while_muted_keeps_stored_volume);
   RUN_TEST(test_keypad_volume_change_clears_mute);
   RUN_TEST(test_mute_right_after_set_volume_stores_commanded_volume);
+  RUN_TEST(test_mute_is_forgotten_after_a_restart);
   RUN_TEST(test_step_needs_a_polled_zone);
   RUN_TEST(test_step_up_and_down);
   RUN_TEST(test_step_clamps_at_limits);

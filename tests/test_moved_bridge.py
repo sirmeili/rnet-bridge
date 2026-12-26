@@ -9,14 +9,15 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from zeroconf import ServiceStateChange
 
+from custom_components.rnet_bridge.const import CONF_SOURCES, CONF_ZONES
 from custom_components.rnet_bridge.discovery import SERVICE_TYPE, async_find_bridge
 
-from .conftest import BRIDGE_ID, FakeBridge, make_entry
+from .conftest import BRIDGE_ID, FakeBridge, default_options, make_entry
 
 DEAD_PORT = 1  # nothing listens here: connection refused at once
 
@@ -117,6 +118,30 @@ async def test_reconfigure_updates_address(
     assert result["reason"] == "reconfigure_successful"
     assert entry.data[CONF_PORT] == fake_bridge.port
     assert entry.options  # zones and sources kept
+
+
+async def test_reconfigure_keeps_token_and_options(
+    hass: HomeAssistant, fake_bridge: FakeBridge
+) -> None:
+    """Only the address changes: the token, zones and sources stay as they were."""
+    fake_bridge.token = "s3cret"
+    options = default_options()
+    options[CONF_ZONES]["1"]["name"] = "Kitchen"
+    options[CONF_SOURCES]["2"]["name"] = "Sonos"
+    entry = make_entry(DEAD_PORT, options, **{CONF_TOKEN: "s3cret"})
+    entry.add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: "127.0.0.1", CONF_PORT: fake_bridge.port}
+    )
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data == {
+        CONF_HOST: "127.0.0.1",
+        CONF_PORT: fake_bridge.port,
+        CONF_TOKEN: "s3cret",
+    }
+    assert entry.options[CONF_ZONES]["1"]["name"] == "Kitchen"
+    assert entry.options[CONF_SOURCES]["2"]["name"] == "Sonos"
 
 
 async def test_reconfigure_cannot_connect(

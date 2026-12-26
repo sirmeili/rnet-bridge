@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_TOKEN, MAJOR_VERSION, MINOR_VERSION
@@ -13,6 +14,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 import pytest
 
+from custom_components.rnet_bridge.api import RnetBridgeConnectionError
 from custom_components.rnet_bridge.const import DOMAIN
 
 from .conftest import BRIDGE_ID, FakeBridge, make_entry
@@ -137,6 +139,64 @@ async def test_reconnects_after_drop(
     # State changed while away is picked up from the new snapshot.
     await fake_bridge.set_zone(2, volume=11)
     await _wait_for(lambda: coordinator.data.zones[2].volume == 11)
+
+
+async def _reconnect_delays(
+    hass: HomeAssistant, fake_bridge: FakeBridge, count: int
+) -> list[float]:
+    """Drop the connection and record the first `count` waits, without waiting."""
+    delays: list[float] = []
+    done = asyncio.Event()
+
+    async def sleep(delay: float) -> None:
+        delays.append(delay)
+        if len(delays) == count:
+            done.set()
+            await asyncio.Event().wait()  # hold here until the entry unloads
+
+    with patch(
+        "custom_components.rnet_bridge.coordinator.asyncio",
+        SimpleNamespace(sleep=sleep),
+    ):
+        await fake_bridge.drop_clients()
+        await asyncio.wait_for(done.wait(), 5)
+    return delays
+
+
+async def test_reconnect_backoff_and_address_lookup(
+    hass: HomeAssistant, fake_bridge: FakeBridge, mock_zeroconf_and_lookup: AsyncMock
+) -> None:
+    """Waits double from 1 s to 60 s; every third failure looks for a new address."""
+    entry = make_entry(fake_bridge.port)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    with patch.object(
+        entry.runtime_data.client,
+        "connect",
+        AsyncMock(side_effect=RnetBridgeConnectionError("no answer")),
+    ):
+        delays = await _reconnect_delays(hass, fake_bridge, 9)
+    assert delays == [1, 2, 4, 8, 16, 32, 60, 60, 60]
+    assert mock_zeroconf_and_lookup.await_count == 2  # after failures 3 and 6 of 8
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    "refusal",
+    [{"token": "s3cret"}, {"proto": 2}],
+    ids=["token", "proto"],
+)
+async def test_refused_reconnect_retries_every_60_s(
+    hass: HomeAssistant, fake_bridge: FakeBridge, refusal: dict[str, str | int]
+) -> None:
+    """A bridge that answers but refuses us is retried slowly, not with backoff."""
+    entry = make_entry(fake_bridge.port)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    for name, value in refusal.items():
+        setattr(fake_bridge, name, value)
+    assert await _reconnect_delays(hass, fake_bridge, 4) == [1, 60, 60, 60]
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_send_command(hass: HomeAssistant, fake_bridge: FakeBridge) -> None:

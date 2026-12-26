@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from unittest.mock import patch
 
 import aiohttp
 import pytest
@@ -174,3 +175,16 @@ async def test_drop_ends_listen_and_fails_pending(fake_bridge: FakeBridge) -> No
         assert not client.connected
         with pytest.raises(RnetBridgeConnectionError):
             await client.send_command("refresh")
+
+
+async def test_silent_bridge_counts_as_dropped(fake_bridge: FakeBridge) -> None:
+    """An open connection with no messages for too long is treated as dead."""
+    async with aiohttp.ClientSession() as session:
+        client = RnetBridgeClient(session, "127.0.0.1", fake_bridge.port)
+        await client.connect()
+        with (
+            patch("custom_components.rnet_bridge.api.LISTEN_TIMEOUT_S", 0.05),
+            pytest.raises(RnetBridgeConnectionError, match="nothing from the bridge"),
+        ):
+            await asyncio.wait_for(client.listen(lambda _: None), 2)
+        assert not client.connected
