@@ -20,7 +20,8 @@ CONF_SOURCES: Final = "sources"
 CONF_ENABLED: Final = "enabled"
 
 # Commands wait this long for their `result`.
-# The bridge has no timeout error: it never waits on the controller for a command.
+# The bridge has no timeout error: `ok` means sent,
+# so it never waits for the controller to answer a command.
 COMMAND_TIMEOUT_S: Final = 5.0
 CONNECT_TIMEOUT_S: Final = 10.0
 # The bridge sends `link` at least every 30 s (docs/protocol.md), so silence for more

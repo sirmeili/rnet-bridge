@@ -233,7 +233,7 @@ RX F0 00 00 70 00 00 7F 00 00 04 02 00 00 01 00 00 01 00 01 00 23 20 F7
 | Question | Answer |
 |---|---|
 | Data ACK | Not needed for keypad `0x70` (no retransmissions with `autoack off`) |
-| Session start | Not needed in this test (caveat: no fresh power-cycle immediately before) |
+| Session start | Not needed, also right after a controller power-cycle (M2.2) |
 | Turn-on volume reply | Path `05 02 00 zz 00 04`, as expected |
 | Set Data while off | Works |
 | Unsolicited frames | Yes: the port repeats keypad bus traffic (M2.1) |

@@ -90,7 +90,7 @@ mypy custom_components/rnet_bridge tools
   fixed-size buffers with bounds checks. Every protocol builder/parser gets a native unit test.
 - Python: follow Home Assistant developer guidelines — fully async, type hints everywhere, `has_entity_name`,
   translated entity names and errors, `entity_category` for config/diagnostic entities, no blocking I/O.
-  Ruff for lint/format.
+  Ruff for lint/format. Aim for the practices of Home Assistant's "silver" quality scale.
 - Record a decision in `docs/adr/` when it is hard to reverse, surprising without context, and a real trade-off. When such
   a decision changes, update its ADR or supersede it. A smaller reason goes in a comment beside the code it explains.
 - Small, focused commits. Conventional commit prefixes (`feat(firmware):`, `fix(integration):`, `docs:`, `test:`).

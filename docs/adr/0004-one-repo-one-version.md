@@ -1,6 +1,6 @@
 # One repo and one version number for firmware and integration
 
-The firmware and the integration share a network API and must be updated together, so they live in one repo and
+The firmware and the integration share a network API and must be updated together. They live in one repo and
 carry one version number. One release holds a matched pair, and an API change reaches both halves, the fake bridge
 and `docs/protocol.md` in the same change. HACS ignores everything outside `custom_components/`, so a shared repo
 doesn't get in its way.

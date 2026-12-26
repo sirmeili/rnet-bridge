@@ -32,7 +32,8 @@ Pass criteria, all over the whole run (names as in summary.json):
 `pass` is true when all of them pass and false when any fails. The link and liveness
 criteria are null (pending) until there is data for them, and so is `pass` if nothing
 has failed. Time when the monitor itself wasn't running doesn't fail the run; it is
-recorded as `monitoring_gap_s`.
+recorded as `monitoring_gap_s`. A bridge reset or duplicate reply
+during that gap isn't seen.
 """
 
 from __future__ import annotations
