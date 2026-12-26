@@ -51,7 +51,9 @@ enum class SessionStartEvent : uint8_t {
 // --- Builders. All return false (and out.len == 0) on invalid arguments. ---
 
 // Source Zone ID (byte 6) used for Zone On/Off. SPEC §3.3 uses kZero (the PDF hex table form);
-// kZone is the PDF §8.1.1 template form, kept so M2 can test both (SPEC §11 item 8).
+// kZone is the PDF §8.1.1 template form. The CAA6.6 accepts both (docs/rnet-notes.md M2.3).
+// Zone On/Off also carries the zone in byte 18. The other zone commands put it in byte 6, and for
+// Source Select that is the only zone field.
 enum class PowerSourceZone : uint8_t {
   kZero,
   kZone,

@@ -45,6 +45,7 @@ jobs:
         working-directory: firmware
         run: pio run -e esp32
 
+      # firmware.bin holds only the app, so it suits OTA updates but not a blank board.
       - name: Make the factory image (first flash over USB)
         working-directory: firmware
         run: |

@@ -27,12 +27,14 @@ class ByteIo {
 // Timings default to SPEC §3.7/§3.8. Firmware fills this from config.h.
 struct EngineConfig {
   uint32_t request_timeout_ms = 500;
-  uint8_t request_retries = 2;
-  uint32_t min_frame_gap_ms = 50;
+  uint8_t request_retries = 2;         // requests only: a command is checked by the poll after it
+  uint32_t min_frame_gap_ms = 50;      // the PDF suggests about 100 ms when not handshaking
   uint8_t link_down_timeouts = 5;      // consecutive request timeouts
-  uint32_t poll_interval_ms = 500;     // round robin: one zone per interval
+  // Round robin: one zone per interval, about 3 s for all six. Every zone is polled, because the
+  // firmware doesn't know which ones are enabled in Home Assistant (docs/adr/0002).
+  uint32_t poll_interval_ms = 500;
   uint32_t priority_poll_delay_ms = 150;
-  uint32_t turn_on_volume_poll_ms = 60000;
+  uint32_t turn_on_volume_poll_ms = 60000;  // per zone; all-zone-info doesn't include it
   uint32_t inter_byte_timeout_ms = 50;
   bool send_data_ack = false;          // SPEC §3.5: not needed for keypad 0x70
   uint8_t data_handshake_type = 0x02;
