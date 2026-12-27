@@ -1,4 +1,4 @@
-"""tools/soak_monitor.py against the fake bridge (SPEC §9 M8)."""
+"""tools/soak_monitor.py against the fake bridge."""
 
 from __future__ import annotations
 

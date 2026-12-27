@@ -43,7 +43,7 @@ jobs:
       - name: Build ESP32 firmware
         run: pio run -e esp32
 
-      - name: Build M2 bring-up console
+      - name: Build bring-up console
         run: pio run -e esp32-console
 
   integration:
@@ -72,7 +72,8 @@ jobs:
 
   integration-minimum:
     # hacs.json says "homeassistant": "2026.3.0"; 0.13.317 is the earliest test
-    # plugin for 2026.3 (it pins homeassistant 2026.3.1).
+    # plugin for 2026.3 (it pins homeassistant 2026.3.1). 2026.3 is the floor because
+    # the integration ships its brand icons inline (custom_components/rnet_bridge/brand).
     name: Integration (pytest on HA 2026.3)
     runs-on: ubuntu-latest
     steps:

@@ -1,4 +1,4 @@
-// Message layer tests: §3.3 builders against the §3.10 vectors, §3.4 reply parsers, and
+// Message layer tests: builders against the shared vectors (vectors.h), reply parsers, and
 // 1-based API / 0-based wire conversion.
 #include <unity.h>
 
@@ -30,7 +30,8 @@ constexpr uint8_t kZone6Info[] = {0xF0, 0x00, 0x05, 0x70, 0x00, 0x00, 0x7F, 0x00
                                   0x00, 0x05, 0x07, 0x00, 0x00, 0x01, 0x00, 0x0C, 0x00, 0x00, 0x05,
                                   0x32, 0x14, 0x00, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x70,
                                   0xF7};
-// Turn-on volume reply, zone 1 = 0x14, in the expected (not PDF) path format (SPEC §3.4, §3.9).
+// Turn-on volume reply, zone 1 = 0x14, with the path seen on hardware, not the PDF's
+// (docs/rnet-notes.md M2.6).
 constexpr uint8_t kZone1TurnOnVolume[] = {0xF0, 0x00, 0x00, 0x70, 0x00, 0x00, 0x7F, 0x00,
                                           0x00, 0x05, 0x02, 0x00, 0x00, 0x00, 0x04, 0x00,
                                           0x00, 0x01, 0x00, 0x01, 0x00, 0x14, 0x16, 0xF7};
@@ -40,7 +41,7 @@ const rnet::Frame& parse(FrameParser& p, const uint8_t* bytes, size_t len) {
   return p.frame();
 }
 
-// --- SPEC §3.10 vectors through the §3.3 builders ---
+// --- Shared vectors (vectors.h) through the builders ---
 
 void test_vector_zone1_volume_up() {
   WireFrame out{};
@@ -92,7 +93,7 @@ void test_vector_event_handshake() {
   assert_wire_equals(kEventHandshake, sizeof(kEventHandshake), out, "Event handshake");
 }
 
-// --- Other §3.3 templates ---
+// --- Other PDF templates ---
 
 void test_set_volume_template() {
   // F0 00 00 7F 00 zz 70 05 02 02 00 00 F1 21 00 vv 00 zz 00 01, zone 3, volume 0x19.
@@ -129,6 +130,24 @@ void test_set_zone_param_encodings() {
   TEST_ASSERT_EQUAL_HEX8(0x32, out.bytes[21]);
 }
 
+void test_zone_param_ids() {
+  struct Case {
+    ZoneParam param;
+    uint8_t id;
+  };
+  const Case cases[] = {
+      {ZoneParam::kBass, 0x00},    {ZoneParam::kTreble, 0x01},       {ZoneParam::kLoudness, 0x02},
+      {ZoneParam::kBalance, 0x03}, {ZoneParam::kTurnOnVolume, 0x04},
+  };
+  for (const Case& c : cases) {
+    WireFrame out{};
+    TEST_ASSERT_TRUE(rnet::build_set_zone_param(1, c.param, 1, out));
+    TEST_ASSERT_EQUAL_HEX8(c.id, out.bytes[13]);
+    TEST_ASSERT_TRUE(rnet::build_get_zone_param(1, c.param, out));
+    TEST_ASSERT_EQUAL_HEX8(c.id, out.bytes[13]);
+  }
+}
+
 void test_get_zone_param_template() {
   // F0 00 00 7F 00 zz 70 01 05 02 00 zz 00 pp 00 00, zone 4, turn-on volume.
   const uint8_t expected[] = {0xF0, 0x00, 0x00, 0x7F, 0x00, 0x03, 0x70, 0x01,
@@ -151,7 +170,7 @@ void test_get_all_zone_info_template() {
 }
 
 void test_session_start_device_restart() {
-  // SPEC §3.6 with keypad 70: checksum 0x0A (computed independently).
+  // PDF §5 with keypad 70: checksum 0x0A (computed independently).
   const uint8_t expected[] = {0xF0, 0x00, 0x00, 0x7F, 0x00, 0x00, 0x70, 0x05, 0x02, 0x02, 0x00,
                               0x00, 0x55, 0x01, 0x03, 0x00, 0x35, 0x00, 0x01, 0x0A, 0xF7};
   WireFrame out{};
@@ -161,7 +180,8 @@ void test_session_start_device_restart() {
 }
 
 void test_data_handshake_hypothesis() {
-  // SPEC §3.5 working hypothesis: F0 00 00 7F 00 zz 70 02 02 cs F7. Type byte is a parameter.
+  // The form keypads use (docs/rnet-notes.md M2.1), sent from keypad 70:
+  // F0 00 00 7F 00 zz 70 02 02 cs F7. Type byte is a parameter.
   WireFrame out{};
   TEST_ASSERT_TRUE(rnet::build_data_handshake(2, 0x02, out));
   const uint8_t expected[] = {0xF0, 0x00, 0x00, 0x7F, 0x00, 0x01, 0x70, 0x02, 0x02};
@@ -188,7 +208,7 @@ void test_builders_reject_invalid_arguments() {
   TEST_ASSERT_FALSE(rnet::build_data_handshake(7, 0x02, out));
 }
 
-// --- SPEC §3.4 reply parsers ---
+// --- Reply parsers ---
 
 void test_parse_all_zone_info_zone3() {
   FrameParser p;
@@ -236,6 +256,19 @@ void test_parse_all_zone_info_uses_path_not_length() {
   rnet::ZoneInfo info{};
   TEST_ASSERT_EQUAL(ReplyResult::kOk, rnet::parse_all_zone_info(parse(p, out.bytes, out.len), info));
   TEST_ASSERT_EQUAL_UINT8(3, info.zone);
+  TEST_ASSERT_EQUAL_UINT8(24, info.volume);
+}
+
+void test_parse_all_zone_info_ignores_party_mode_and_dnd() {
+  // The CAA6.6 has neither, so whatever these two bytes hold must not cost us the reply.
+  const uint8_t body[] = {0x00, 0x04, 0x02, 0x00, 0x02, 0x07, 0x00, 0x00, 0x01, 0x00, 0x0C, 0x00,
+                          0x01, 0x01, 0x18, 0x0A, 0x08, 0x00, 0x0A, 0x01, 0x00, 0x7F, 0x7F, 0x00};
+  WireFrame out{};
+  rnet::FrameBuilder b({0x00, 0x02, 0x70}, rnet::kController, 0x00);
+  TEST_ASSERT_TRUE(b.put(body, sizeof(body)).finish(out));
+  FrameParser p;
+  rnet::ZoneInfo info{};
+  TEST_ASSERT_EQUAL(ReplyResult::kOk, rnet::parse_all_zone_info(parse(p, out.bytes, out.len), info));
   TEST_ASSERT_EQUAL_UINT8(24, info.volume);
 }
 
@@ -353,6 +386,7 @@ int main() {
   RUN_TEST(test_set_volume_template);
   RUN_TEST(test_set_zone_param_template);
   RUN_TEST(test_set_zone_param_encodings);
+  RUN_TEST(test_zone_param_ids);
   RUN_TEST(test_get_zone_param_template);
   RUN_TEST(test_get_all_zone_info_template);
   RUN_TEST(test_session_start_device_restart);
@@ -361,6 +395,7 @@ int main() {
   RUN_TEST(test_parse_all_zone_info_zone3);
   RUN_TEST(test_parse_all_zone_info_zone6_extremes);
   RUN_TEST(test_parse_all_zone_info_uses_path_not_length);
+  RUN_TEST(test_parse_all_zone_info_ignores_party_mode_and_dnd);
   RUN_TEST(test_parse_all_zone_info_rejects_bad_data);
   RUN_TEST(test_parse_all_zone_info_ignores_other_messages);
   RUN_TEST(test_parse_turn_on_volume_reply);

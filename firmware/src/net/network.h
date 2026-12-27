@@ -1,4 +1,4 @@
-// Ethernet first, Wi-Fi fallback, setup portal (SPEC §4.4). Drives the LAN8720 PHY, the Wi-Fi
+// Ethernet first, Wi-Fi fallback, setup portal (docs/adr/0006). Drives the LAN8720 PHY, the Wi-Fi
 // station and the WiFiManager portal from bridge::NetworkPolicy's plan. Non-blocking after begin().
 //
 // The portal's web server needs port 80, which the API server also uses, so the API is paused

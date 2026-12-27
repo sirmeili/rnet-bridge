@@ -1,6 +1,6 @@
-// Bridge settings in NVS (SPEC §4.4): hostname, API token and OTA password. Wi-Fi credentials are
+// Bridge settings in NVS: hostname, API token and OTA password. Wi-Fi credentials are
 // kept by the Wi-Fi driver itself (set through the WiFiManager portal). Firmware stays config-free
-// apart from these network settings (CLAUDE.md rule 4).
+// apart from these network settings (docs/adr/0002).
 #pragma once
 
 #include <Arduino.h>
@@ -18,7 +18,7 @@ struct Settings {
   // Erases these settings and the Wi-Fi credentials.
   static void factory_reset();
 
-  // Double-reset flag (SPEC §4.4).
+  // Double-reset flag (lib/bridge/double_reset.h).
   static bool double_reset_flag();
   static void set_double_reset_flag(bool on);
 };

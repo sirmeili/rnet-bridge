@@ -1,4 +1,4 @@
-// RNET wire codec: escaping, checksum, frame building and byte-at-a-time parsing (SPEC §3.1).
+// RNET wire codec: escaping, checksum, frame building and byte-at-a-time parsing (PDF §4).
 // Pure C++17, no Arduino dependencies, no heap allocation.
 #pragma once
 

@@ -1,4 +1,4 @@
-// Tests for the Ethernet-first / Wi-Fi-fallback rules (SPEC §4.4) and double-reset detection.
+// Tests for the Ethernet-first / Wi-Fi-fallback rules (docs/adr/0006) and double-reset detection.
 #include <unity.h>
 
 #include "double_reset.h"

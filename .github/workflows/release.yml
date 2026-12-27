@@ -2,7 +2,7 @@ name: Release
 
 # On a published GitHub Release: check that the tag matches the integration and
 # firmware versions, then attach the firmware and the zipped integration
-# (SPEC §5.6, CLAUDE.md golden rule 7). One repo version = matched firmware +
+# (CLAUDE.md golden rule 7, docs/adr/0004). One repo version = matched firmware +
 # integration.
 on:
   release:
@@ -45,6 +45,7 @@ jobs:
         working-directory: firmware
         run: pio run -e esp32
 
+      # firmware.bin holds only the app, so it suits OTA updates but not a blank board.
       - name: Make the factory image (first flash over USB)
         working-directory: firmware
         run: |

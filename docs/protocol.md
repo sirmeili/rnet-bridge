@@ -82,8 +82,8 @@ reset, portal save) the bridge closes every client with a close frame and refuse
 - `valid` is `false` until the zone's first successful poll. The other fields are then meaningless.
 - `turn_on_volume` is `null` until it has been read.
 - `source` is only meaningful while `power` is `true`. For a zone that is off, the CAA6.6 reports its turn-on
-  volume as `volume` (SPEC §3.4).
-- `muted` is emulated by the bridge (SPEC §4.3) and resets on reboot.
+  volume as `volume` ([`rnet-notes.md`](rnet-notes.md), M3 engine check).
+- `muted` is emulated by the bridge and resets on reboot.
 - `link` is sent when `up` changes and every 30 s, carrying the engine counters (all cumulative since boot).
 
 ### Client → server
@@ -120,7 +120,8 @@ Result errors:
 - `link_down`: the RNET link was down when the command came up for sending.
 
 `ok: true` means the frame was **sent**. The controller doesn't acknowledge events, so confirmation is the
-`zone_state` from the priority poll about 150 ms later. All On does nothing on the CAA6.6 (SPEC §11 item 9).
+`zone_state` from the priority poll about 150 ms later. All On does nothing on the CAA6.6
+([`rnet-notes.md`](rnet-notes.md) M2.9).
 
 `raw_send` (debug) sends the given bytes as one frame. With `fix_checksum: true`, `hex` is F0 through the last body
 byte and the bridge appends the checksum and F7. It goes through the command queue, so it can also fail `busy`

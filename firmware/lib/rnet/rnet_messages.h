@@ -1,4 +1,5 @@
-// RNET message builders (SPEC §3.3) and reply parsers (SPEC §3.4).
+// RNET message builders and reply parsers (PDF §5-§8, with the project's errata in
+// docs/reference/russound-rnet-protocol.md).
 //
 // This is the only layer that converts between API numbering and wire numbering (CLAUDE.md rule 8):
 // zones and sources are 1-based here and 0-based on the wire. Bass, treble and balance are signed
@@ -42,7 +43,8 @@ enum class ZoneParam : uint8_t {
   kTurnOnVolume = 0x04,
 };
 
-// Session-start options (SPEC §3.6). Which one the CAA6.6 needs is unverified (SPEC §11).
+// Session-start options. The PDF (§2) says an Event must be sent before zone Get/Set works. On the
+// CAA6.6 it isn't needed (docs/rnet-notes.md M2.2); kDeviceRestart is kept for other controllers.
 enum class SessionStartEvent : uint8_t {
   kDeviceRestart,
   kNone,
@@ -50,8 +52,10 @@ enum class SessionStartEvent : uint8_t {
 
 // --- Builders. All return false (and out.len == 0) on invalid arguments. ---
 
-// Source Zone ID (byte 6) used for Zone On/Off. SPEC §3.3 uses kZero (the PDF hex table form);
-// kZone is the PDF §8.1.1 template form, kept so M2 can test both (SPEC §11 item 8).
+// Source Zone ID (byte 6) used for Zone On/Off. The bridge uses kZero (the PDF §13 hex table
+// form); kZone is the PDF §8.1.1 template form. The CAA6.6 accepts both (docs/rnet-notes.md M2.3).
+// Zone On/Off also carries the zone in byte 18. The other zone commands put it in byte 6, and for
+// Source Select that is the only zone field.
 enum class PowerSourceZone : uint8_t {
   kZero,
   kZone,
@@ -74,19 +78,20 @@ bool build_set_zone_param(uint8_t zone, ZoneParam param, int8_t value, WireFrame
 bool build_get_zone_param(uint8_t zone, ZoneParam param, WireFrame& out);
 bool build_get_all_zone_info(uint8_t zone, WireFrame& out);
 
-// Session start (SPEC §3.6). The Device Restart event is sent from source zone 00.
+// Session start. The Device Restart event (PDF §5) is sent from source zone 00.
 // Returns false for kNone, since there is nothing to send.
 bool build_session_start(SessionStartEvent event, WireFrame& out);
 
-// Data handshake (ACK) we send after a controller's Set Data reply. The handshake type byte is
-// unverified (SPEC §3.5 / §11); callers pass the configured constant.
+// Data handshake (ACK) for a controller's Set Data reply. The CAA6.6 doesn't need one from keypad
+// 0x70 (docs/rnet-notes.md M2.4), so it is off by default. The PDF doesn't give the type byte;
+// keypads use 0x02 (M2.1). Callers pass the configured constant.
 bool build_data_handshake(uint8_t zone, uint8_t handshake_type, WireFrame& out);
 
 // Generic handshake frame: F0 <target> <source> 02 <type> cs F7.
 bool build_handshake(const DeviceId& target, const DeviceId& source, uint8_t handshake_type,
                      WireFrame& out);
 
-// --- Parsers. Matched on message type + path bytes, never on total length (SPEC §3.4). ---
+// --- Parsers. Matched on message type + path bytes, never on total length. ---
 
 struct ZoneInfo {
   uint8_t zone;    // 1-based

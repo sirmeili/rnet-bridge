@@ -31,7 +31,7 @@ NUM_ZONES = 6
 NUM_SOURCES = 6
 PRIORITY_POLL_S = 0.15
 LINK_INTERVAL_S = 30.0
-UNMUTE_DEFAULT_VOLUME = 10  # SPEC §4.3
+UNMUTE_DEFAULT_VOLUME = 10  # when the volume stored at mute time was 0
 
 
 @dataclass

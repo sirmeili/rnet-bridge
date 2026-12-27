@@ -1,4 +1,4 @@
-"""Config flow: zeroconf or manual host, then zones and sources (SPEC §5.3)."""
+"""Config flow: zeroconf or manual host, then zones and sources."""
 
 from __future__ import annotations
 
@@ -110,7 +110,7 @@ class RnetBridgeConfigFlow(ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> RnetBridgeOptionsFlow:
-        """Zones and sources can be changed at any time (SPEC §5.3)."""
+        """Zones and sources can be changed at any time."""
         return RnetBridgeOptionsFlow()
 
     def __init__(self) -> None:

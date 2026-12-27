@@ -5,9 +5,28 @@ RNET Bridge: an Olimex ESP32-POE-ISO + MOD-RS232 device that plugs into a Russou
 CAA6.6). It exposes the controller over a WebSocket/JSON API, alongside a Home Assistant custom integration
 (`rnet_bridge`) that turns each zone into a media player plus tone/config entities.
 
-**Read `docs/SPEC.md` before doing anything substantial.** It is the source of truth for scope, the RNET
-implementation details, the network API, the entity model, and the milestone plan (§9). Work milestone by
-milestone, and do not jump ahead to later milestones unless asked.
+## Where truth lives
+
+| Question | Authority |
+|---|---|
+| What does it do today? | Code and tests |
+| What is the firmware/integration API? | `docs/protocol.md` (a contract) |
+| How does the real hardware behave? | `docs/rnet-notes.md`, then `docs/reference/russound-rnet-protocol.md` with its errata |
+| How is it wired? | `docs/hardware.md` |
+| Why was it done this way? | `docs/adr/` |
+| What do the words mean? | `GLOSSARY.md` |
+| What comes next? | GitHub issues |
+
+If the code and the API contract disagree, that is a bug, and neither wins automatically: find out which one is wrong.
+
+## How work flows
+- **Every PR is based on one or more issues and closes them.** Work on a branch needs no new issue while it stays within
+  the scope of an issue already being worked. For a tiny change with no issue, open a short one yourself.
+- New work goes through `/grill-with-docs`, then `/to-spec` and `/to-tickets` if it is large, then `/implement` (one
+  issue) or `/implement-spec` (a parent issue with sub-issues), then the PR. Raw bug reports and requests go through
+  `/triage`.
+- A "spec" is a GitHub issue written by `/to-spec`, never a file in the repo.
+- Build only what the issue asks for. An issue labelled `idea` is parked: work on it only once it is `planned`.
 
 ## Layout
 - `firmware/` — PlatformIO, Arduino framework, board `esp32-poe-iso`
@@ -15,50 +34,55 @@ milestone, and do not jump ahead to later milestones unless asked.
   - `lib/bridge/` — pure C++ network-side logic (API JSON, network fallback policy). Also no Arduino headers.
 - `custom_components/rnet_bridge/` — HA integration (Python, asyncio)
 - `hardware/enclosure/` — 3D-printable case (OpenSCAD) and viewer `manifest.json`; see its README
-- `tools/` — `fake_bridge.py` (simulated bridge), `rnet_decode.py`, `rnet_cli.py`
+- `tools/` — `fake_bridge.py` (simulated bridge), `rnet_cli.py` (terminal client), `soak_monitor.py`
 - `tests/` — pytest for the integration
-- `docs/SPEC.md` — project specification ("SPEC §x" in this file refers to its sections)
-- `docs/protocol.md` — WebSocket/HTTP API contract between firmware and integration
-- `docs/rnet-notes.md` — findings verified on real hardware (overrides the PDF)
-- `docs/reference/russound-rnet-protocol.pdf` — Russound's protocol doc (contains errors; see SPEC §3.9)
-- `docs/reference/russound-rnet-protocol.md` — editable Markdown transcription of the PDF, with errata callouts (Appendix A)
+- `docs/reference/` — Russound's protocol PDF (it contains errors) and its Markdown transcription, with errata callouts
+  (Appendix A)
 
 ## Commands
+What CI runs. For flashing, the serial monitor and Windows setup, see `docs/dev-setup.md`. On Windows, `pytest` runs only
+in Docker, with the commands given there.
+
 ```bash
 # Firmware
 cd firmware
-pio run -e esp32                     # build (engine firmware)
-pio run -e esp32 -t upload           # flash over USB
-pio run -e esp32-console -t upload   # flash the M2 bring-up console instead (src/console/)
-pio run -e esp32-ledtest -t upload   # flash the WS2812/user-button test instead (src/ledtest/)
-pio device monitor -b 115200         # USB serial console
-pio test -e native                   # host unit tests (codec/engine)
+pio test -e native                   # host unit tests
+pio run -e esp32                     # device firmware
+pio run -e esp32-console             # bring-up console (src/console/)
 
 # Integration
-pip install -r requirements_test.txt
 pytest tests/
 ruff check . && ruff format --check .
-mypy custom_components/rnet_bridge
-# HACS + hassfest validation runs in GitHub Actions (validate.yml); check it after pushing
-
-# Dev without hardware
-python tools/fake_bridge.py --port 8080
+mypy custom_components/rnet_bridge tools
+# HACS and hassfest validation run only in GitHub Actions (validate.yml); check them after pushing
 ```
+
+`platformio.ini` also has `esp32-ledtest`, the status LED and user button test (`src/ledtest/`). CI doesn't build it.
+`python tools/fake_bridge.py --port 8080` stands in for a bridge when there is no hardware.
 
 ## Golden rules
 1. **`docs/protocol.md` is a contract.** Any change to the WebSocket/HTTP API updates the firmware, the
    integration, `fake_bridge.py`, and the doc in the same change. Breaking changes bump `proto`.
-2. **Trust hardware over the PDF.** The Russound PDF has known errors (SPEC §3.9). Hardware-verified facts go in
-   `docs/rnet-notes.md`. Never "fix" a test vector in SPEC §3.10 to make code pass. Fix the code.
-3. **Don't guess unresolved protocol details** (SPEC §11, especially the ACK format). Make them a single named
-   constant, and ask the human to verify on hardware. Claude cannot reach the device.
+2. **Trust hardware over the PDF.** The Russound PDF has known errors, marked in the transcription. Hardware-verified facts
+   go in `docs/rnet-notes.md`. `firmware/test/vectors.h` is the original of the test vectors: never change one to make code
+   pass. Fix the code.
+3. **Don't guess an unresolved protocol detail.** Make it a single named constant, and ask the human to verify it on
+   hardware. Claude cannot reach the device.
 4. **Firmware stays config-free** apart from network settings. Zone and source names and enablement live only in the HA integration.
 5. **Never block in the firmware main loop.** No `delay()` in protocol paths. State machines plus `millis()`.
 6. **The integration does no optimistic state.** Entities reflect `zone_state` pushed by the bridge.
-7. **Keep the repo HACS-valid at all times** (SPEC §5.6): only one folder under `custom_components/`, every runtime file
-   inside it, no external `requirements`, `hacs.json` at the root, manifest keys complete and ordered, and brand icons present.
-   Any version bump changes `manifest.json` `version`, and release tags must match it exactly (`v0.1.0` ↔ `0.1.0`).
-   Never use Russound's logo or trademarks in brand assets.
+7. **Keep the repo HACS-valid at all times**, so it installs as a custom repository:
+   - `custom_components/` holds exactly one folder, `rnet_bridge/`, with every file the integration needs at runtime.
+   - `manifest.json` has at least `domain`, `name`, `codeowners`, `documentation`, `issue_tracker` and `version`, ordered
+     `domain`, `name`, then alphabetically. `requirements` stays empty (ADR 0005).
+   - `hacs.json` is at the repo root. Its `homeassistant` is the oldest release CI tests (`integration-minimum`).
+   - `brand/icon.png` (256×256) and `brand/icon@2x.png` (512×512) are inside the integration folder. They are original
+     artwork: never use Russound's logo or trademarks.
+   - The GitHub repo is public with a description and topics, a README with HACS install steps, and a `LICENSE`.
+   - A version bump changes `manifest.json` `version` and `kFirmwareVersion` in `firmware/include/config.h` together, and
+     the release tag matches them exactly (`v0.1.0` ↔ `0.1.0`).
+   - A release is a published GitHub Release, not just a tag, made once HACS and hassfest validation pass. Its notes state
+     the API `proto` version. `release.yml` attaches the files.
 8. API zone/source numbers are **1-based**. RNET wire values are **0-based**. Convert only at the firmware's message layer.
 
 ## Conventions
@@ -66,8 +90,9 @@ python tools/fake_bridge.py --port 8080
   fixed-size buffers with bounds checks. Every protocol builder/parser gets a native unit test.
 - Python: follow Home Assistant developer guidelines — fully async, type hints everywhere, `has_entity_name`,
   translated entity names and errors, `entity_category` for config/diagnostic entities, no blocking I/O.
-  Ruff for lint/format.
-- Keep `docs/SPEC.md` up to date when a decision changes. Note the change and the reason.
+  Ruff for lint/format. Aim for the practices of Home Assistant's "silver" quality scale.
+- Record a decision in `docs/adr/` when it is hard to reverse, surprising without context, and a real trade-off. When such
+  a decision changes, update its ADR or supersede it. A smaller reason goes in a comment beside the code it explains.
 - Small, focused commits. Conventional commit prefixes (`feat(firmware):`, `fix(integration):`, `docs:`, `test:`).
 
 ## Git workflow (mandatory)
@@ -75,25 +100,21 @@ python tools/fake_bridge.py --port 8080
 - **Before starting any new work, create a new branch from an up-to-date `main`.** Check `git branch --show-current` first.
   If you are on `main`, run `git switch main && git pull && git switch -c <branch>` before editing anything.
 - **One branch per major piece of work.** Group related changes on a single branch instead of making many tiny branches.
-  A milestone from SPEC §9 is the default unit of work.
-  - Branch names: `<type>/<short-description>`, e.g. `feat/m1-rnet-codec`, `feat/m5-integration-skeleton`,
-    `fix/ack-handshake`, `docs/rnet-notes`.
+  A branch covers one issue, or a parent issue with its sub-issues.
+  - Branch names: `<type>/<short-description>`, e.g. `feat/status-led`, `fix/ack-handshake`, `docs/rnet-notes`.
   - Small follow-ups that belong to work still open on an existing branch go on that branch, not a new one.
 - When the work is ready, push the branch and open a PR to `main` (`gh pr create`). The PR description includes:
-  a summary, the SPEC milestone/sections addressed, test results, and any hardware verification still required from the human.
+  a summary, the issues it closes (`Closes #12`, one keyword per issue), test results, and any hardware verification still
+  required from the human.
 - Never merge your own PR, force-push to `main`, or delete `main`'s history. The human reviews and merges.
 - If you notice uncommitted changes on `main`, stop and ask the human how to handle them. Don't commit them there.
 
-## Hardware notes (for context)
-- Board: Olimex ESP32-POE-ISO (WROOM, 4 MB), PlatformIO `esp32-poe-iso`, CH340 USB-serial. RS-232 via Olimex
-  MOD-RS232 on the UEXT connector (SPEC §2). Network: Ethernet first, Wi-Fi fallback (SPEC §4.4).
-- UART1: GPIO4 TX, GPIO36 RX (input-only) → MOD-RS232 (MAX3232, 3.3 V). 19200 8N1, no flow control.
-  GPIO16/17 are not available (GPIO17 is the Ethernet clock).
-- Ethernet owns GPIO17 (RMII clock out), GPIO12 (PHY power), GPIO23/18 (MDC/MDIO) and the RMII data pins. Don't
-  reuse them (SPEC §2.2).
-- Controller DB9: pin 2 TX, pin 3 RX, pin 5 GND. Both it and the MOD-RS232 transmit on pin 2, so a male-to-male
-  null-modem cable is required (SPEC §2.3).
-- The controller's port supports one client only. The old Moxa/`russound_rnet` setup must be disconnected.
+## Hardware notes
+Read `docs/hardware.md` before touching pins, the UART, Ethernet or the cable. The traps:
+- Ethernet owns GPIO12, 17, 18, 19, 21, 22, 23, 25, 26 and 27, and GPIO16 isn't available. UART1 is GPIO4 (TX) and GPIO36
+  (RX, input-only).
+- The cable to the controller must be a male-to-male **null-modem** one.
+- The controller's port supports one client only.
 
 ## Agent skills
 
@@ -103,8 +124,8 @@ Issues live in GitHub Issues on `sirmeili/rnet-bridge`, through the `gh` CLI. Se
 
 ### Triage labels
 
-The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+The five default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), plus `planned` and `idea`. Triage skips `idea`. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root, both created when first needed. See `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

@@ -1,4 +1,4 @@
-"""Push coordinator: owns the bridge connection and the latest state (SPEC §5.2)."""
+"""Push coordinator: owns the bridge connection and the latest state."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def _proto_issue_id(entry_id: str) -> str:
 def async_create_proto_issue(
     hass: HomeAssistant, entry: RnetConfigEntry, proto: int | None
 ) -> None:
-    """Repair issue: firmware and integration speak different `proto` (SPEC §4.5)."""
+    """Repair issue: firmware and integration speak different `proto`."""
     ir.async_create_issue(
         hass,
         DOMAIN,
@@ -79,7 +79,7 @@ class BridgeData:
 
     @property
     def available(self) -> bool:
-        """WebSocket connected and RNET link up (SPEC §5.4)."""
+        """WebSocket connected and RNET link up."""
         return self.connected and self.link.up
 
 
@@ -100,7 +100,7 @@ class RnetBridgeCoordinator(DataUpdateCoordinator[BridgeData]):
         )
         self.client = client
         # Device registry id of the controller device, set by async_setup_entry;
-        # zone devices link to it (SPEC §5.4).
+        # zone devices link to it.
         self.controller_device_id: str = ""
 
     @property

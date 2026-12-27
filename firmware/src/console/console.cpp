@@ -84,7 +84,7 @@ Console::Console(Print& out, Stream& in, HardwareSerial& rnet)
     : out_(out), in_(in), rnet_(rnet), ack_type_(config::kDataHandshakeType) {}
 
 void Console::begin() {
-  out_.printf("\r\nRNET Bridge %s: M2 serial console\r\n", config::kFirmwareVersion);
+  out_.printf("\r\nRNET Bridge %s: bring-up console\r\n", config::kFirmwareVersion);
   out_.printf("RNET on UART1 RX=GPIO%d TX=GPIO%d, %lu 8N1. Type 'help'.\r\n", config::kRnetRxPin,
               config::kRnetTxPin, static_cast<unsigned long>(config::kRnetBaud));
   print_prompt();
@@ -190,7 +190,7 @@ void Console::on_frame(uint32_t now_ms) {
   if (duplicates_.on_receive(parser_.last_wire(), parser_.last_wire_len(), now_ms, age_ms)) {
     ++stats_.duplicates;
     out_.printf("           !! DUPLICATE of a frame received %lu ms ago: retransmit, ACK not "
-                "accepted? (SPEC 3.5)\r\n",
+                "accepted?\r\n",
                 static_cast<unsigned long>(age_ms));
   }
 
@@ -283,18 +283,18 @@ void Console::print_help() {
       "Zones and sources are 1-based. Every RX frame is printed and decoded.\r\n"
       "  loopback                 echo test; ONLY with MOD-RS232 DB9 pins 2-3 shorted\r\n"
       "  on <z> | off <z>         zone power\r\n"
-      "  allon | alloff           all zones power (All On may be unsupported, SPEC 11.9)\r\n"
+      "  allon | alloff           all zones power (All On may be unsupported)\r\n"
       "  src <z> <s>              select source 1-6\r\n"
       "  vol <z> <0-50>           set volume (raw 0-50)\r\n"
       "  volup <z> | voldn <z>    keypad volume up/down events\r\n"
       "  info <z>                 request all-zone-info\r\n"
       "  get <z> <param>          request zone param: bass treble loud bal tov\r\n"
       "  set <z> <param> <value>  set zone param (bass/treble/bal -10..10, loud 0/1, tov 0-50)\r\n"
-      "  restart                  send the session-start Device Restart event (SPEC 3.6)\r\n"
+      "  restart                  send the session-start Device Restart event\r\n"
       "  ack <z> [type]           send a data handshake now (type hex, default = acktype)\r\n"
       "  autoack on|off           ACK data replies automatically (default off)\r\n"
       "  acktype <hex>            handshake type byte for ACKs (default from config.h)\r\n"
-      "  pwrsrc 00|zz             Zone On/Off source zone byte (SPEC 11.8, default 00)\r\n"
+      "  pwrsrc 00|zz             Zone On/Off source zone byte (default 00)\r\n"
       "  raw <hex...>             send bytes exactly as typed\r\n"
       "  rawfix <hex...>          send F0..last body byte, appending checksum + F7\r\n"
       "  stats                    counters and current settings\r\n");

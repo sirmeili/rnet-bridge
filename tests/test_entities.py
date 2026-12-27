@@ -5,13 +5,14 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from homeassistant.components.media_player import (
     ATTR_INPUT_SOURCE,
     ATTR_INPUT_SOURCE_LIST,
     ATTR_MEDIA_VOLUME_LEVEL,
     ATTR_MEDIA_VOLUME_MUTED,
+    MediaPlayerEntityFeature,
 )
 from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
@@ -83,6 +84,82 @@ async def test_entities_created(hass: HomeAssistant, fake_bridge: FakeBridge) ->
     assert (
         _state(hass, _entity_id(hass, "button", "all_off")).state != STATE_UNAVAILABLE
     )
+
+
+async def test_entity_presentation(
+    hass: HomeAssistant, fake_bridge: FakeBridge
+) -> None:
+    """Device classes, supported features, ranges and entity categories."""
+    await _setup(hass, fake_bridge)
+    media = _state(hass, _entity_id(hass, "media_player", "zone1")).attributes
+    assert media["device_class"] == "speaker"
+    assert media["supported_features"] == (
+        MediaPlayerEntityFeature.TURN_ON
+        | MediaPlayerEntityFeature.TURN_OFF
+        | MediaPlayerEntityFeature.VOLUME_SET
+        | MediaPlayerEntityFeature.VOLUME_STEP
+        | MediaPlayerEntityFeature.VOLUME_MUTE
+        | MediaPlayerEntityFeature.SELECT_SOURCE
+    )
+
+    ranges = {
+        "bass": (-10, 10, 1),
+        "treble": (-10, 10, 1),
+        "balance": (-10, 10, 1),
+        "turn_on_volume": (0, 100, 2),
+    }
+    for key, expected in ranges.items():
+        attrs = _state(hass, _entity_id(hass, "number", f"zone1_{key}")).attributes
+        assert (attrs["min"], attrs["max"], attrs["step"]) == expected
+        assert attrs["mode"] == "slider"
+
+    link = _state(hass, _entity_id(hass, "binary_sensor", "rnet_link")).attributes
+    assert link["device_class"] == "connectivity"
+
+    categories = {
+        ("number", "zone1_bass"): "config",
+        ("number", "zone1_treble"): "config",
+        ("number", "zone1_balance"): "config",
+        ("number", "zone1_turn_on_volume"): "config",
+        ("switch", "zone1_loudness"): "config",
+        ("binary_sensor", "rnet_link"): "diagnostic",
+        ("sensor", "checksum_errors"): "diagnostic",
+        ("sensor", "timeouts"): "diagnostic",
+        ("sensor", "duplicate_replies"): "diagnostic",
+        ("media_player", "zone1"): None,
+    }
+    registry = er.async_get(hass)
+    for (platform, suffix), category in categories.items():
+        entry = registry.async_get(_entity_id(hass, platform, suffix))
+        assert entry is not None
+        assert entry.entity_category == category, suffix
+
+
+async def test_state_waits_for_the_bridge(
+    hass: HomeAssistant, fake_bridge: FakeBridge
+) -> None:
+    """An accepted command changes nothing until the bridge pushes the state."""
+    await _setup(hass, fake_bridge)
+    media = _entity_id(hass, "media_player", "zone1")
+    bass = _entity_id(hass, "number", "zone1_bass")
+    loudness = _entity_id(hass, "switch", "zone1_loudness")
+    with patch.object(fake_bridge, "_confirm"):  # accept commands, push nothing
+        for domain, service, data in (
+            ("media_player", "turn_on", {ATTR_ENTITY_ID: media}),
+            ("number", "set_value", {ATTR_ENTITY_ID: bass, "value": 5}),
+            ("switch", "turn_on", {ATTR_ENTITY_ID: loudness}),
+        ):
+            await hass.services.async_call(domain, service, data, blocking=True)
+        await hass.async_block_till_done()
+    assert fake_bridge.zones[1].bass == 5  # the commands did arrive
+    assert _state(hass, media).state == STATE_OFF
+    assert float(_state(hass, bass).state) == 0
+    assert _state(hass, loudness).state == STATE_OFF
+
+    await fake_bridge.set_zone(1)  # the confirming push
+    await _wait_for(lambda: _state(hass, media).state == STATE_ON)
+    assert float(_state(hass, bass).state) == 5
+    assert _state(hass, loudness).state == STATE_ON
 
 
 async def test_media_player_state(hass: HomeAssistant, fake_bridge: FakeBridge) -> None:
@@ -278,6 +355,31 @@ async def test_buttons(hass: HomeAssistant, fake_bridge: FakeBridge) -> None:
     assert "zone" not in fake_bridge.commands[-1]
 
 
+async def test_entities_disabled_by_default_work_once_enabled(
+    hass: HomeAssistant, fake_bridge: FakeBridge
+) -> None:
+    """All Zones On sends its command; counters follow link pushes, link up or down."""
+    entry = await _setup(hass, fake_bridge)
+    all_on = _entity_id(hass, "button", "all_on")
+    timeouts = _entity_id(hass, "sensor", "timeouts")
+    registry = er.async_get(hass)
+    for entity_id in (all_on, timeouts):
+        registry.async_update_entity(entity_id, disabled_by=None)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    await hass.services.async_call(
+        "button", "press", {ATTR_ENTITY_ID: all_on}, blocking=True
+    )
+    assert fake_bridge.commands[-1]["cmd"] == "all_on"
+
+    assert _state(hass, timeouts).state == "0"
+    assert _state(hass, timeouts).attributes["state_class"] == "total_increasing"
+    fake_bridge.stats["timeouts"] = 5
+    await fake_bridge.set_link(False)
+    await _wait_for(lambda: _state(hass, timeouts).state == "5")
+
+
 async def test_link_down(hass: HomeAssistant, fake_bridge: FakeBridge) -> None:
     """Link down: zones and buttons unavailable, the link sensor reads off."""
     await _setup(hass, fake_bridge)
@@ -338,3 +440,40 @@ async def test_command_error_is_raised(
             blocking=True,
         )
     assert err.value.translation_key == "command_link_down"
+
+
+async def test_busy_bridge_is_raised(
+    hass: HomeAssistant, fake_bridge: FakeBridge
+) -> None:
+    """A full command queue on the bridge has its own message."""
+    await _setup(hass, fake_bridge)
+    with (
+        patch.object(fake_bridge, "_apply", return_value="busy"),
+        pytest.raises(HomeAssistantError) as err,
+    ):
+        await hass.services.async_call(
+            "button",
+            "press",
+            {ATTR_ENTITY_ID: _entity_id(hass, "button", "all_off")},
+            blocking=True,
+        )
+    assert err.value.translation_key == "command_busy"
+
+
+async def test_unanswered_command_times_out(
+    hass: HomeAssistant, fake_bridge: FakeBridge
+) -> None:
+    """A command the bridge never answers fails instead of hanging."""
+    await _setup(hass, fake_bridge)
+    with (
+        patch.object(fake_bridge, "_handle", AsyncMock()),
+        patch("custom_components.rnet_bridge.api.COMMAND_TIMEOUT_S", 0.05),
+        pytest.raises(HomeAssistantError) as err,
+    ):
+        await hass.services.async_call(
+            "button",
+            "press",
+            {ATTR_ENTITY_ID: _entity_id(hass, "button", "all_off")},
+            blocking=True,
+        )
+    assert err.value.translation_key == "command_timeout"

@@ -1,6 +1,6 @@
-// Setup/loop wiring only (SPEC §4.2). The RNET engine, the network (Ethernet first, Wi-Fi fallback,
-// portal), the HTTP/WebSocket API (docs/protocol.md), mDNS, OTA, and a USB serial front end. The M2
-// bring-up console is the separate `esp32-console` env.
+// Setup/loop wiring only. The RNET engine, the network (Ethernet first, Wi-Fi fallback,
+// portal), the HTTP/WebSocket API (docs/protocol.md), mDNS, OTA, and a USB serial front end.
+// The bring-up console is the separate `esp32-console` env.
 #include <Arduino.h>
 #include <freertos/semphr.h>
 
@@ -79,7 +79,7 @@ void setup() {
     g_api->set_paused(opening);
     // No mDNS while the portal is open: the API is paused, and saving Wi-Fi in the portal joins
     // Wi-Fi to test it, so the bridge was announced at its Wi-Fi address while serving on
-    // Ethernet. Home Assistant then kept that address (M8 R6).
+    // Ethernet. Home Assistant then kept that address (docs/rnet-notes.md, M8 R6).
     if (opening) {
       mdns::stop();
     } else if (g_network.serving() != bridge::Iface::kNone) {
