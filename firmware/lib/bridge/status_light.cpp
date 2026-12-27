@@ -156,13 +156,22 @@ LightState StatusLight::pick(uint32_t now_ms, const StatusSnapshot& s) {
   return LightState::kAllIsWell;
 }
 
+void StatusLight::preview(LightState state) {
+  previewing_ = true;
+  preview_ = state;
+}
+
+void StatusLight::end_preview() { previewing_ = false; }
+
 Rgb StatusLight::update(uint32_t now_ms, const StatusSnapshot& s) {
   if (!updated_) {
     updated_ = true;
     boot_ms_ = now_ms;
     cycle_start_ms_ = now_ms;
   }
-  const LightState state = pick(now_ms, s);
+  // Pick even while previewing: the real state's timers keep running behind the preview.
+  const LightState real = pick(now_ms, s);
+  const LightState state = previewing_ ? preview_ : real;
   if (state != shown_) {
     shown_ = state;
     cycle_start_ms_ = now_ms;

@@ -6,6 +6,7 @@
 
 #include "status_light.h"
 
+using bridge::LightState;
 using bridge::Rgb;
 using bridge::StatusLight;
 using bridge::StatusSnapshot;
@@ -463,6 +464,109 @@ void test_a_planned_restart_is_purple_until_it_happens() {
   }
 }
 
+// --- Previews ---
+
+struct Preview {
+  LightState state;
+  Hue expected;
+};
+constexpr Preview kPreviews[] = {
+    {LightState::kUpdating, Hue::kPurple},   {LightState::kPortalOpen, Hue::kBlue},
+    {LightState::kStarting, Hue::kWhite},    {LightState::kNoNetwork, Hue::kRed},
+    {LightState::kRnetLinkDown, Hue::kAmber}, {LightState::kNoClient, Hue::kCyan},
+    {LightState::kAllIsWell, Hue::kGreen},
+};
+
+void test_a_preview_holds_over_everything() {
+  StatusSnapshot restarting = kHealthy;
+  restarting.restarting = true;
+  for (const Preview& p : kPreviews) {
+    Bench b = Bench::booting();
+    b.run(kNothingUp, 1000);
+    b.light.preview(p.state);
+    assert_hue(p.expected, b.see(kNothingUp));  // at once
+    // From starting through every real state, the last ones purple.
+    for (const StatusSnapshot& real : {kNothingUp, kHealthy, kNoNetwork, kLinkDown, kNoClient,
+                                       kPortal, uploading(kHealthy, 1), restarting}) {
+      const Seen s = watch(b, real);
+      assert_hue(p.expected, s.lit_hue);
+      TEST_ASSERT_TRUE(s.one_hue);
+    }
+  }
+}
+
+void test_ending_a_preview_shows_the_real_state_at_once() {
+  StatusSnapshot restarting = kHealthy;
+  restarting.restarting = true;
+  struct Case {
+    StatusSnapshot real;
+    Hue expected;
+  };
+  const Case kCases[] = {{kHealthy, Hue::kGreen},  {kNoNetwork, Hue::kRed},
+                         {kLinkDown, Hue::kAmber}, {kNoClient, Hue::kCyan},
+                         {kPortal, Hue::kBlue},    {uploading(kHealthy, 1), Hue::kPurple},
+                         {restarting, Hue::kPurple}};
+  for (const Case& c : kCases) {
+    for (const Preview& p : kPreviews) {
+      if (p.expected == c.expected) continue;  // looks the same: the rhythm just carries on
+      Bench b;
+      b.light.preview(p.state);
+      b.run(c.real, 3000);  // a problem counts its 3 s behind the preview
+      b.light.end_preview();
+      assert_hue(c.expected, b.see(c.real));
+    }
+  }
+}
+
+void test_starting_and_stalled_uploads_still_end_behind_a_preview() {
+  Bench boot = Bench::booting();
+  boot.light.preview(LightState::kAllIsWell);
+  boot.run(kNothingUp, 10000);
+  boot.light.end_preview();
+  assert_hue(Hue::kWhite, boot.see(kNothingUp));
+  boot.light.preview(LightState::kAllIsWell);
+  boot.run(kNothingUp, 5000);
+  boot.light.end_preview();
+  assert_hue(Hue::kRed, boot.see(kNothingUp));
+
+  Bench stalled;
+  stalled.light.preview(LightState::kNoNetwork);
+  stalled.run(uploading(kHealthy, 1), 10000);
+  stalled.light.end_preview();
+  assert_hue(Hue::kGreen, stalled.see(uploading(kHealthy, 1)));
+}
+
+void test_a_preview_has_the_real_states_rhythm_and_brightness() {
+  StatusSnapshot restarting = kHealthy;
+  restarting.restarting = true;
+  struct Case {
+    LightState state;
+    StatusSnapshot real;
+  };
+  const Case kCases[] = {{LightState::kUpdating, restarting},
+                         {LightState::kPortalOpen, kPortal},
+                         {LightState::kStarting, kNothingUp},
+                         {LightState::kNoNetwork, kNoNetwork},
+                         {LightState::kRnetLinkDown, kLinkDown},
+                         {LightState::kNoClient, kNoClient},
+                         {LightState::kAllIsWell, kHealthy}};
+  for (const Case& c : kCases) {
+    const bool starting = c.state == LightState::kStarting;
+    Bench real = starting ? Bench::booting() : Bench();
+    if (!starting) real.run(c.real, 3000);
+    const Seen want = watch(real, c.real);
+
+    // Previewed over a different real state.
+    Bench previewed;
+    previewed.light.preview(c.state);
+    const Seen got = watch(previewed, c.state == LightState::kAllIsWell ? kNoNetwork : kHealthy);
+    TEST_ASSERT_INT_WITHIN(1, want.flashes, got.flashes);  // they may start at different phases
+    TEST_ASSERT_UINT32_WITHIN(kWatchMs / 50, want.lit_ms, got.lit_ms);
+    TEST_ASSERT_EQUAL_INT(want.brightest, got.brightest);
+    TEST_ASSERT_EQUAL_INT(want.dimmest, got.dimmest);
+  }
+}
+
 // --- Telling the states apart ---
 
 void test_no_two_states_share_a_colour_or_a_rhythm() {
@@ -562,6 +666,10 @@ int main() {
   RUN_TEST(test_a_failed_upload_clears_purple_and_shows_what_is_beneath_at_once);
   RUN_TEST(test_an_upload_after_a_failed_or_stalled_one_gets_its_own_10_s);
   RUN_TEST(test_a_planned_restart_is_purple_until_it_happens);
+  RUN_TEST(test_a_preview_holds_over_everything);
+  RUN_TEST(test_ending_a_preview_shows_the_real_state_at_once);
+  RUN_TEST(test_starting_and_stalled_uploads_still_end_behind_a_preview);
+  RUN_TEST(test_a_preview_has_the_real_states_rhythm_and_brightness);
   RUN_TEST(test_no_two_states_share_a_colour_or_a_rhythm);
   RUN_TEST(test_the_3_s_rule_survives_the_clock_wrapping);
   RUN_TEST(test_a_problem_older_than_the_clock_still_shows);

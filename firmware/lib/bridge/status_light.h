@@ -46,6 +46,11 @@ class StatusLight {
   // The colour to show now. Call once early at boot, then every main loop tick.
   Rgb update(uint32_t now_ms, const StatusSnapshot& s);
 
+  // Holds `state`'s light over everything from the next update(), whatever the bridge's real state.
+  void preview(LightState state);
+  // Shows the real state again, which has been tracked all along.
+  void end_preview();
+
  private:
   // One condition's 3 s delay.
   class Problem {
@@ -80,6 +85,8 @@ class StatusLight {
   Problem link_down_;
   Problem no_client_;
   bool updated_ = false;   // update() has been called
+  bool previewing_ = false;
+  LightState preview_ = LightState::kAllIsWell;  // while previewing_
   bool starting_ = true;  // latched off, so it doesn't return until the next boot
   uint32_t boot_ms_ = 0;
   LightState shown_ = LightState::kStarting;
