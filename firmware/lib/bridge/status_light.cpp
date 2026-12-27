@@ -12,13 +12,16 @@ constexpr uint8_t kDimBrightness = 24;     // all is well
 constexpr uint8_t kBrightBrightness = 96;  // everything else
 constexpr uint8_t kBreatheFloor = 4;       // the breathe's lowest point: it never goes out
 
+constexpr Rgb kBlue{0, 0, 255};
 constexpr Rgb kWhite{255, 255, 255};
 constexpr Rgb kRed{255, 0, 0};
 constexpr Rgb kAmber{255, 90, 0};
 constexpr Rgb kCyan{0, 255, 255};
 constexpr Rgb kGreen{0, 255, 0};
 
-// No rhythm flashes more than 3 times a second, the usual limit for photosensitive epilepsy.
+// No rhythm flashes more than 3 times in any second, the usual limit for photosensitive epilepsy.
+constexpr uint32_t kDoubleBlinkPeriodMs = 2000;
+constexpr uint32_t kDoubleBlinkLitMs = 150;  // each flash, and the gap between the two
 constexpr uint32_t kPulsePeriodMs = 800;
 constexpr uint32_t kFastBlinkPeriodMs = 400;
 constexpr uint32_t kFastBlinkLitMs = 200;
@@ -28,18 +31,21 @@ constexpr uint32_t kFlashPeriodMs = 2000;
 constexpr uint32_t kFlashLitMs = 100;
 constexpr uint32_t kBreathePeriodMs = 4000;
 
-enum class Rhythm : uint8_t { kBlink, kPulse, kBreathe };
+enum class Rhythm : uint8_t { kBlink, kDoubleBlink, kPulse, kBreathe };
 
 struct Look {
   Rgb colour;
   uint8_t brightness;
   Rhythm rhythm;
   uint32_t period_ms;
-  uint32_t lit_ms;  // kBlink only
+  uint32_t lit_ms;  // each flash, for the blinks only
 };
 
 constexpr Look look_of(LightState state) {
   switch (state) {
+    case LightState::kPortalOpen:
+      return {kBlue, kBrightBrightness, Rhythm::kDoubleBlink, kDoubleBlinkPeriodMs,
+              kDoubleBlinkLitMs};
     case LightState::kStarting:
       return {kWhite, kBrightBrightness, Rhythm::kPulse, kPulsePeriodMs, 0};
     case LightState::kNoNetwork:
@@ -58,6 +64,10 @@ constexpr Look look_of(LightState state) {
 uint8_t level_at(const Look& look, uint32_t phase_ms) {
   if (look.rhythm == Rhythm::kBlink) {
     return phase_ms < look.lit_ms ? look.brightness : 0;
+  }
+  if (look.rhythm == Rhythm::kDoubleBlink) {
+    const uint32_t slot = phase_ms / look.lit_ms;  // lit, gap, lit, then dark
+    return slot == 0 || slot == 2 ? look.brightness : 0;
   }
   // Fade from the peak down to the floor and back. A pulse goes right out, a breathe doesn't.
   const uint8_t floor = look.rhythm == Rhythm::kBreathe ? kBreatheFloor : 0;
@@ -103,6 +113,9 @@ LightState StatusLight::pick(uint32_t now_ms, const StatusSnapshot& s) {
   const bool no_network = no_network_.update(now_ms, !s.network);
   const bool link_down = link_down_.update(now_ms, !s.rnet_link);
   const bool no_client = no_client_.update(now_ms, !s.client);
+  if (s.portal) {
+    return LightState::kPortalOpen;
+  }
   if (starting) {
     return LightState::kStarting;
   }

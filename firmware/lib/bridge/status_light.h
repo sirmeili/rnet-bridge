@@ -16,10 +16,18 @@ struct StatusSnapshot {
   bool network;    // serving on Ethernet or Wi-Fi
   bool rnet_link;  // the controller answers
   bool client;     // an authorized WebSocket client is connected
+  bool portal = false;  // the setup portal is open or opening
 };
 
 // What the light can show, highest priority first.
-enum class LightState : uint8_t { kStarting, kNoNetwork, kRnetLinkDown, kNoClient, kAllIsWell };
+enum class LightState : uint8_t {
+  kPortalOpen,
+  kStarting,
+  kNoNetwork,
+  kRnetLinkDown,
+  kNoClient,
+  kAllIsWell
+};
 
 class StatusLight {
  public:

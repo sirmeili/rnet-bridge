@@ -22,13 +22,17 @@ constexpr StatusSnapshot kLinkDown{true, false, true};
 constexpr StatusSnapshot kNoClient{true, true, false};
 constexpr StatusSnapshot kNothingUp{false, false, false};
 
+constexpr StatusSnapshot kPortal{true, true, true, true};  // double reset while Ethernet works
+constexpr StatusSnapshot kPortalNothingUp{false, false, false, true};
+
 constexpr uint32_t kTickMs = 5;
 
-enum class Hue { kDark, kRed, kAmber, kCyan, kGreen, kWhite, kOther };
+enum class Hue { kDark, kRed, kAmber, kCyan, kGreen, kWhite, kBlue, kOther };
 
 Hue hue(Rgb c) {
   if (c.r == 0 && c.g == 0 && c.b == 0) return Hue::kDark;
   if (c.g == 0 && c.b == 0) return Hue::kRed;
+  if (c.r == 0 && c.g == 0) return Hue::kBlue;
   if (c.b == 0 && c.r > c.g) return Hue::kAmber;
   if (c.r == 0 && c.g == c.b) return Hue::kCyan;
   if (c.r == 0 && c.b == 0) return Hue::kGreen;
@@ -299,6 +303,97 @@ void test_starting_does_not_return() {
   TEST_ASSERT_FALSE(late.see(kNothingUp) == Hue::kWhite);
 }
 
+// --- Setup portal ---
+
+void test_the_portal_is_a_blue_double_blink() {
+  Bench b;
+  assert_hue(Hue::kBlue, b.see(kPortal));
+  b.run(kPortal, 1500);  // watch from the middle of a gap
+  const Seen s = watch(b, kPortal);
+  assert_hue(Hue::kBlue, s.lit_hue);
+  TEST_ASSERT_TRUE(s.one_hue);
+
+  // The flashes come in pairs: a short gap, then a long one.
+  uint32_t last_start = 0;
+  uint32_t intervals[8] = {};
+  int flashes = 0;
+  bool lit = false;
+  for (const uint32_t start = b.now; b.now - start < kWatchMs; b.now += kTickMs) {
+    const bool now_lit = b.see(kPortal) == Hue::kBlue;
+    if (now_lit && !lit) {
+      if (flashes > 0 && flashes <= 8) intervals[flashes - 1] = b.now - last_start;
+      last_start = b.now;
+      ++flashes;
+    }
+    lit = now_lit;
+  }
+  TEST_ASSERT_GREATER_THAN_INT(8, flashes);
+  for (int i = 0; i + 1 < 8; i += 2) {
+    TEST_ASSERT_LESS_THAN_UINT32(500, intervals[i]);
+    TEST_ASSERT_GREATER_THAN_UINT32(2 * intervals[i], intervals[i + 1]);
+  }
+}
+
+void test_the_portal_overrides_starting_and_every_problem_at_once() {
+  Bench boot = Bench::booting();
+  assert_hue(Hue::kBlue, boot.see(kPortal));
+
+  Bench starting = Bench::booting();
+  run_starting(starting, kNothingUp, 1000);
+  assert_hue(Hue::kBlue, starting.see(kPortalNothingUp));
+
+  for (const StatusSnapshot& problem : {kNoNetwork, kLinkDown, kNoClient, kNothingUp}) {
+    Bench b;
+    b.run(problem, 5000);
+    StatusSnapshot with_portal = problem;
+    with_portal.portal = true;
+    assert_hue(Hue::kBlue, b.see(with_portal));
+  }
+}
+
+void test_closing_the_portal_shows_what_is_beneath_at_once() {
+  Bench well;
+  well.run(kPortal, 5000);
+  assert_hue(Hue::kGreen, well.see(kHealthy));
+
+  Bench problem;
+  problem.run(kPortalNothingUp, 3000);
+  assert_hue(Hue::kRed, problem.see(kNothingUp));
+
+  // Starting carries on beneath the portal, and still ends 15 s after boot.
+  Bench starting = Bench::booting();
+  starting.run(kPortalNothingUp, 10000);
+  assert_hue(Hue::kWhite, starting.see(kNothingUp));
+  starting.run(kPortalNothingUp, 5000);
+  assert_hue(Hue::kRed, starting.see(kNothingUp));
+}
+
+// --- Telling the states apart ---
+
+void test_no_two_states_share_a_colour_or_a_rhythm() {
+  Seen seen[6];
+  int n = 0;
+  Bench starting = Bench::booting();
+  seen[n++] = watch(starting, kNothingUp);
+  for (const StatusSnapshot& s : {kPortal, kNoNetwork, kLinkDown, kNoClient, kHealthy}) {
+    Bench b;
+    b.run(s, 3000);
+    seen[n++] = watch(b, s);
+  }
+  const auto clearly_differ = [](uint32_t a, uint32_t b) {
+    return 2 * std::max(a, b) >= 3 * std::min(a, b) && a != b;
+  };
+  for (int i = 0; i < n; ++i) {
+    for (int j = i + 1; j < n; ++j) {
+      TEST_ASSERT_FALSE(seen[i].lit_hue == seen[j].lit_hue);
+      // Recognisable without the colour: how often it flashes, or how much of the time it is lit.
+      TEST_ASSERT_TRUE(clearly_differ(static_cast<uint32_t>(seen[i].flashes),
+                                      static_cast<uint32_t>(seen[j].flashes)) ||
+                       clearly_differ(seen[i].lit_ms, seen[j].lit_ms));
+    }
+  }
+}
+
 // --- millis() wrapping round (every 49.7 days) ---
 
 void test_the_3_s_rule_survives_the_clock_wrapping() {
@@ -356,6 +451,10 @@ int main() {
   RUN_TEST(test_starting_ends_once_everything_has_been_up_at_once);
   RUN_TEST(test_starting_ends_after_15_s_and_shows_a_lasting_problem_at_once);
   RUN_TEST(test_starting_does_not_return);
+  RUN_TEST(test_the_portal_is_a_blue_double_blink);
+  RUN_TEST(test_the_portal_overrides_starting_and_every_problem_at_once);
+  RUN_TEST(test_closing_the_portal_shows_what_is_beneath_at_once);
+  RUN_TEST(test_no_two_states_share_a_colour_or_a_rhythm);
   RUN_TEST(test_the_3_s_rule_survives_the_clock_wrapping);
   RUN_TEST(test_a_problem_older_than_the_clock_still_shows);
   RUN_TEST(test_rhythms_do_not_skip_when_the_clock_wraps);
