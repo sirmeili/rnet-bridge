@@ -57,6 +57,24 @@ void on_event(WiFiEvent_t event) {
   }
 }
 
+// Watches the portal's requests for the ones that end in a restart. WiFiManager reboots the board
+// itself for some of them, with no callback. It never takes a request: WiFiManager's handlers do.
+class RestartWatcher : public RequestHandler {
+ public:
+  explicit RestartWatcher(void (*hook)()) : hook_(hook) {}
+
+  bool canHandle(HTTPMethod method, String uri) override {
+    if (uri == R_wifisave || uri == R_paramsave || uri == R_restart || uri == R_erase ||
+        (uri == R_updatedone && method == HTTP_POST)) {
+      hook_();
+    }
+    return false;
+  }
+
+ private:
+  void (*hook_)();
+};
+
 void copy_param(char* dst, size_t cap, const WiFiManagerParameter* p) {
   std::strncpy(dst, p->getValue(), cap - 1);
   dst[cap - 1] = '\0';
@@ -178,6 +196,11 @@ void Network::start_portal() {
       g_restart_requested = true;
     });
     g_wm.setSaveConfigCallback([]() { g_restart_requested = true; });
+    g_wm.setWebServerCallback([this]() {  // a new web server each time the portal opens
+      if (portal_restart_hook_ != nullptr) {
+        g_wm.server->addHandler(new RestartWatcher(portal_restart_hook_));  // the server frees it
+      }
+    });
   }
   // WiFiManager's default AP channel is 1. On the bridge (ESP32-POE-ISO, Ethernet running) an AP on
   // channel 1 was invisible to a phone and a PC, while one on channel 6 was seen at -17 dBm
