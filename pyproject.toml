@@ -40,3 +40,8 @@ implicit_reexport = true
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+
+# Mutation testing, by hand only: docs/agents/mutation-testing.md
+[tool.mutmut]
+source_paths = ["custom_components/rnet_bridge"]
+also_copy = ["tools"]

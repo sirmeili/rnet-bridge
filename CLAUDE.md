@@ -129,3 +129,9 @@ The five default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Pre-PR checks
+
+Once per PR, after the test, lint and build commands in "Commands" pass and before opening the PR, run the `meiskills-agentic-engineering:test-integrity` and `meiskills-agentic-engineering:red-check` skills with `gate`. Under `/implement-spec`, run them once on the integration branch, never per ticket. If one fails, fix the test, or report each failure to the user before opening the PR.
+
+- Mutation testing: see `docs/agents/mutation-testing.md`

@@ -1,0 +1,3 @@
+# Mutation testing only (docs/agents/mutation-testing.md). CI doesn't install this.
+-r ../../requirements_test.txt
+mutmut==3.10.0

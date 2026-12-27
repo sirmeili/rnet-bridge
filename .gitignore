@@ -24,3 +24,6 @@ htmlcov/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Mutation testing reports (docs/agents/mutation-testing.md)
+/.mutation/
