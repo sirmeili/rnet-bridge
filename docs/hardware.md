@@ -12,6 +12,7 @@ A 3D-printable case is in [`hardware/enclosure/`](../hardware/enclosure/).
 | Olimex **MOD-RS232** | MAX3232 at 3.3 V, **female** DB9. Plugs into the board's UEXT connector |
 | UEXT 10-pin IDC cable | If the MOD-RS232 doesn't come with one |
 | DB9 **male-to-male null-modem** cable | 2↔3 crossed, 5↔5. Extra handshake wires do no harm (see [below](#cable-to-the-controller)) |
+| WS2812 RGB LED (optional) | The [status light](#status-light-optional). Bambu Lab KB003 fits the case |
 | Power | PoE (802.3af) from the switch, or USB during development |
 
 ### Why this exact board
@@ -56,7 +57,25 @@ Also in use or unavailable:
 
 - GPIO4 and GPIO36: the RS-232 UART (above).
 - GPIO16: not available, like GPIO17.
+- GPIO32: the status light's data line ([below](#status-light-optional)).
 - GPIO34: the board's user button. Input-only, pulled up on the board, low when pressed.
+
+## Status light (optional)
+
+One WS2812 LED behind the user button. The firmware always drives it, so there is nothing to set, and the bridge
+works the same without it. What the colours mean is in the [README](../README.md#status-light).
+
+| LED | ESP32-POE-ISO | Notes |
+|---|---|---|
+| Power | 5V | |
+| GND | GND | |
+| Data in | **GPIO32** | 3.3 V data, `kStatusLightPin` in `firmware/include/config.h` |
+| Data out | not connected | |
+
+Identify the LED's wires from its documentation or with a meter, not by colour. This was tested on 2026-12-21 with the
+LED test firmware (`pio run -e esp32-ledtest`). 3.3 V data is below the WS2812's specification at 5 V (0.7 × VDD), so
+if the LED ever glitches, power it from 3.3 V or add a level shifter. Fitting it in the case is covered in the
+[enclosure README](../hardware/enclosure/README.md#lit-button-led-kb003).
 
 ## Cable to the controller
 
