@@ -40,9 +40,11 @@ class ApiServer {
   // Closes every WebSocket client with a close frame and refuses new ones, so clients notice a
   // restart at once instead of through a timeout. Called when a restart is scheduled.
   void close_all();
-  // True once after OTA succeeded or a factory reset was requested: the caller restarts. A factory
-  // reset's erase runs here, in the main loop. Call from the main loop only.
+  // True once after OTA succeeded: the caller restarts. Call from the main loop only.
   bool take_restart_requested();
+  // True once after a factory reset was requested: the caller erases the settings and restarts.
+  // Call from the main loop only.
+  bool take_factory_reset_requested();
   // The firmware upload in progress, for the status light. An upload counts once it is accepted, and
   // until it fails or, if it succeeds, the board restarts. The progress changes with each piece of
   // data. Safe from any task.

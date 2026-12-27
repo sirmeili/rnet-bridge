@@ -103,14 +103,14 @@ void ApiServer::set_paused(bool paused) {
 }
 
 bool ApiServer::take_restart_requested() {
-  if (factory_reset_requested_) {
-    factory_reset_requested_ = false;
-    LOG_WARN("api: factory reset: erasing settings and Wi-Fi credentials");
-    Settings::factory_reset();
-    return true;
-  }
   const bool r = restart_requested_;
   restart_requested_ = false;
+  return r;
+}
+
+bool ApiServer::take_factory_reset_requested() {
+  const bool r = factory_reset_requested_;
+  factory_reset_requested_ = false;
   return r;
 }
 

@@ -178,6 +178,11 @@ void loop() {
   if (g_api->take_restart_requested() || g_network.take_restart_requested()) {
     schedule_restart(now);
   }
+  if (g_api->take_factory_reset_requested()) {
+    schedule_restart(now);  // first, so purple shows while the erase blocks
+    LOG_WARN("factory reset: erasing settings and Wi-Fi credentials");
+    Settings::factory_reset();
+  }
 
   // Not `now`: a hook may have updated the light since, and its clock can't go back.
   const uint32_t light_ms = millis();
