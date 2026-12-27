@@ -1,4 +1,4 @@
-// WS2812 status LED bring-up test (enclosure lit button, KB003). Not part of the device firmware.
+// Status light bring-up test (WS2812 in the enclosure lit button, KB003). Not part of the device firmware.
 // Flash with: pio run -e esp32-ledtest -t upload, then: pio device monitor -b 115200
 //
 // Cycles red, green, blue, white, off once a second. Each press of the user button (GPIO34) stops the
