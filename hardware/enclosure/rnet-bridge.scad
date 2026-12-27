@@ -11,7 +11,7 @@
 //    The two holes away from the DB9 take M3 screws into the standoffs;
 //    the two under the DB9 body sit on locating pins.
 //  - Lid: skirt drops inside the walls, 4 side screws (M2.5 self-tap).
-//  - Optional: Bivar PLP5-2-625 light pipes over the PWR/LNK/ACT LEDs,
+//  - Optional: Bivar PLP5-2-625 light pipes over the PWR/LNK/ACT board LEDs,
 //    flush-mounted, with optional debossed labels.
 //  - Optional: two strap slots running across the floor, under the
 //    boards, for zip ties or 12.7 mm Velcro straps (rack-rail mounting).
@@ -29,7 +29,7 @@ use <fonts/Overpass-Regular.ttf>   // bundled small-label font (see small_label_
 part = "assembly"; // [assembly, base, lid, plunger, lit_boot, lid_inlay, fit, test_front, test_back, test_lid_leds, test_lit_base, test_lit_lid, test_button_led, test_led_slot, test_hub_base, test_hub_lid, test_labels]
 
 /* [Features] */
-// Light pipes for status LEDs (ACT, LNK, PWR)
+// Light pipes for the board LEDs (ACT, LNK, PWR)
 light_pipes = true;
 // Show the labels for the light pipes
 led_labels = true;
@@ -232,7 +232,7 @@ lit_bore_diameter       = 4.2;
 lit_tube_outer_diameter    = 6.6;
 // tube end above the switch (taller than normal: deeper boot)
 lit_tube_gap   = 6.0;    
-// recess for the 5.0 mm flange. Looser than the status LED pipes' 5.3 press fit: at 5.6 the
+// recess for the 5.0 mm flange. Looser than the board LED pipes' 5.3 press fit: at 5.6 the
 // flange rubbed and the button stuck
 lit_flange_diameter   = 6.0;    
 // recess depth; flange is 1.3 tall, so it sits ~1.3 proud

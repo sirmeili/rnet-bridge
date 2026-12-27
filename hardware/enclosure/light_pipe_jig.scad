@@ -20,7 +20,7 @@
 
 // Which pipes to cut. Lengths match rnet-bridge.scad: keep them in sync when the enclosure changes.
 pipe_set     = "status"; // [status, lit_button]
-status_len   = 20.9;    // PWR/LNK/ACT pipes: pipe_body_length in rnet-bridge.scad
+status_len   = 20.9;    // board LED (PWR/LNK/ACT) pipes: pipe_body_length in rnet-bridge.scad
 lit_len      = 20.1;    // lit button pipe: the "cut the light pipe body to" echo of rnet-bridge.scad
 pipe_len     = pipe_set == "lit_button" ? lit_len : status_len;   // finished body length
 n_pipes      = pipe_set == "lit_button" ? 1 : 3;

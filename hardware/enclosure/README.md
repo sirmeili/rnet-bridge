@@ -33,7 +33,7 @@ openscad -D 'part="base"' -o base.stl rnet-bridge.scad
 | `lid` | yes | Already flipped into print orientation. |
 | `plunger` | yes, ×2 (×1 with `lit_button`) | Reset/user button plungers. Print standing on the cap end, with a brim. |
 | `lit_boot` | yes, with `lit_button` | Boot for the lit button. A PLP5 light pipe, cut to the length OpenSCAD echoes, is glued into it. Print wide end down. |
-| `lid_inlay` | optional | The lid text and LED labels as separate bodies, for a second-colour inlay. |
+| `lid_inlay` | optional | The lid text and board LED labels as separate bodies, for a second-colour inlay. |
 | `test_front`, `test_back`, `test_lid_leds` | optional | Small slices for checking the RJ45, DB9, and light-pipe fit before a full print. |
 | `test_button_led` | optional | Everything for a lit-button test on one plate: `test_lit_base`, `test_lit_lid`, a `lit_boot`, a board prop, and (with `lit_hub`) `test_hub_base` / `test_hub_lid`. See below. |
 | `test_hub_base`, `test_hub_lid` | optional | Short strips of the right wall and lid edge around the LED hub cradle, the same as in `test_button_led`. |
@@ -50,7 +50,8 @@ Exported STL/3MF files aren't committed. Generate them from the `.scad` file.
 `light_pipe_jig.scad` is a separate model: a block that holds PLP5-2 light pipes so they can be cut and sanded
 to one length. Two settings pick the jig:
 
-- `pipe_set`: `status` (3 holes, 20.9 mm finished, the PWR/LNK/ACT pipes) or `lit_button` (1 hole, 20.1 mm).
+- `pipe_set`: `status` (3 holes, 20.9 mm finished, the pipes for the PWR/LNK/ACT board LEDs) or
+  `lit_button` (1 hole, 20.1 mm).
   These lengths are copied from `rnet-bridge.scad` (`pipe_body_length` and the lit-button cut length it
   echoes), so update the jig whenever those change.
 - `jig`: `cut` or `polish`. The cut jig is `cut_allowance` (1 mm) longer. Saw the pipes flush with the cut
@@ -72,10 +73,10 @@ openscad -D 'pipe_set="lit_button"' -D 'jig="polish"' -o jig_lit_button_polish.s
 - 6 × M2.5 self-tapping screws hold the lid on (3 per side).
 - The boards need no screws. The ESP32 sits on 3 locating pins and the MOD-RS232 on 4, and posts on the
   lid clamp both boards down.
-- Optional: 3 × Bivar PLP5-2-625 light pipes over the PWR/LNK/ACT LEDs (`light_pipes`).
-- Optional: lit user button (`lit_button`). One more PLP5 light pipe acts as the button plunger. An RGB status
-  LED sits in a pocket on the inside of the base's right wall and shines into the pipe through a window in the
-  lid's guide tube, so the lid still comes off without the LED. Its wires run down a groove in the wall to the
+- Optional: 3 × Bivar PLP5-2-625 light pipes over the board LEDs, PWR, LNK and ACT (`light_pipes`).
+- Optional: lit user button (`lit_button`). One more PLP5 light pipe acts as the button plunger. The status
+  light's RGB LED sits in a pocket on the inside of the base's right wall and shines into the pipe through a
+  window in the lid's guide tube, so the lid still comes off without the LED. Its wires run down a groove in the wall to the
   floor. The planned LED is a Bambu Lab WS2812 RGB LED (KB003), with the wires soldered to the board and an
   IDC 0.8 mm 4-pin plug on the other end.
 - Optional, only with `lit_button`: a cradle for a Bambu Lab WS2812 LED Hub (XA006) (`lit_hub`), so the KB003
@@ -92,7 +93,7 @@ boards, or print the test slices:
 - `db9_above_pcb`: height of the DB9 centre above the bottom of the MOD-RS232 PCB.
 - `db9_wide_up`: which way up the DB9's D shape faces.
 - `btn_switch_h`, `plunger_tip_d`: button height and actuator size, for the plungers.
-- `pipe_leds`: LED positions, taken from the Olimex rev J drawing.
+- `pipe_leds`: board LED positions, taken from the Olimex rev J drawing.
 
 ### Lit button LED (KB003)
 
