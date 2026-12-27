@@ -52,14 +52,17 @@ void ApiServer::begin() {
   server_.on(
       "/api/ota", HTTP_POST,
       [this](AsyncWebServerRequest* request) {
-        if (!ota_authorized_) {
+        if (!authorized(request, settings_.ota_password)) {
           request->send(401, "application/json", "{\"ok\":false,\"error\":\"unauthorized\"}");
-        } else if (!ota_ok_) {
+        } else if (request != ota_request_ || !ota_ok_) {
           request->send(500, "application/json",
                         "{\"ok\":false,\"error\":\"update failed\"}");
         } else {
           request->send(200, "application/json", "{\"ok\":true}");
           restart_requested_ = true;
+          // Finished: the disconnect that follows is not a failure. ota_uploading_ stays set, so no
+          // other upload can start before the restart.
+          ota_request_ = nullptr;
         }
       },
       [this](AsyncWebServerRequest* request, const String&, size_t index, uint8_t* data,
@@ -123,13 +126,22 @@ bool ApiServer::authorized(AsyncWebServerRequest* request, const char* secret) c
   return h->value() == expected;
 }
 
+void ApiServer::fail_ota() {
+  Update.abort();  // otherwise it stays open, and the next upload can't begin
+  ota_request_ = nullptr;
+  ota_ok_ = false;
+  ota_uploading_ = false;
+}
+
 void ApiServer::handle_ota_upload(AsyncWebServerRequest* request, size_t index, uint8_t* data,
                                   size_t len, bool final) {
   if (index == 0) {
-    ota_authorized_ = authorized(request, settings_.ota_password);
-    ota_ok_ = false;
-    if (!ota_authorized_) {
+    if (!authorized(request, settings_.ota_password)) {
       LOG_WARN("api: OTA rejected (unauthorized)");
+      return;
+    }
+    if (ota_uploading_) {
+      LOG_WARN("api: OTA rejected (another upload is in progress)");
       return;
     }
     LOG_INFO("api: OTA upload started");
@@ -137,20 +149,32 @@ void ApiServer::handle_ota_upload(AsyncWebServerRequest* request, size_t index, 
       LOG_ERROR("api: OTA begin failed: %s", Update.errorString());
       return;
     }
+    ota_request_ = request;
+    ota_ok_ = false;
+    ota_uploading_ = true;
+    request->onDisconnect([this, request]() {
+      if (request == ota_request_) {
+        LOG_ERROR("api: OTA abandoned: the client disconnected");
+        fail_ota();
+      }
+    });
   }
-  if (!ota_authorized_ || Update.hasError()) {
-    return;
+  if (request != ota_request_ || ota_ok_) {
+    return;  // rejected, already failed, or a second file after a good one
   }
   if (Update.write(data, len) != len) {
     LOG_ERROR("api: OTA write failed: %s", Update.errorString());
+    fail_ota();
     return;
   }
+  ++ota_progress_;
   if (final) {
     ota_ok_ = Update.end(true);
     if (ota_ok_) {
       LOG_INFO("api: OTA complete, %u bytes; restarting", static_cast<unsigned>(index + len));
     } else {
       LOG_ERROR("api: OTA end failed: %s", Update.errorString());
+      fail_ota();
     }
   }
 }
