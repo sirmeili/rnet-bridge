@@ -33,6 +33,21 @@ pio run -e esp32 -t upload
 pio device monitor -b 115200
 ```
 
+In the monitor, type `help` for the device firmware's USB commands. To check the
+[status light](../README.md#status-light) without causing real faults, type `led` and a state:
+
+| Command | Previews |
+|---|---|
+| `led updating` | Updating or restarting |
+| `led portal` | The setup portal is open |
+| `led starting` | Starting |
+| `led no-network` | No network |
+| `led rnet-down` | The bridge can't reach the controller |
+| `led no-client` | Nothing is connected to the bridge |
+| `led well` | All is well |
+
+A preview hides everything else, including a real update, until `led auto` or a reboot.
+
 ## Integration
 
 The Python packages live in Docker volumes, so they are installed once. The image is `python:3.14`, which has the

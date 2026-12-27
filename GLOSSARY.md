@@ -17,6 +17,10 @@ _Avoid_: amplifier, using it for the bridge
 A Russound control panel connected to the controller, used to control a zone by hand.
 _Avoid_: remote, wall panel
 
+**Status light**:
+The light in the bridge's user button that shows the bridge's state.
+_Avoid_: status LED; using it for the board's PWR, LNK and ACT lights, which are the **board LEDs**
+
 **RNET link**:
 The serial connection between the bridge and the controller. It is up while the controller answers.
 _Avoid_: "link" alone, which could mean Ethernet; connection

@@ -15,7 +15,9 @@
 #include "net/settings.h"
 #include "platform/log.h"
 #include "platform/serial_port.h"
+#include "platform/status_light_driver.h"
 #include "rnet_engine.h"
+#include "status_light.h"
 #include "usb_cli.h"
 #include "zone_model.h"
 
@@ -41,15 +43,44 @@ rnet::ZoneModel g_model;
 rnet::Engine g_engine(g_port, g_model, engine_config());
 Network g_network(g_settings);
 ApiServer* g_api = nullptr;
-UsbCli g_cli(Serial, Serial, g_engine, g_model, ApiServer::kCliIdBit);
 bridge::DoubleResetDetector g_double_reset;
+bridge::StatusLight g_status_light;
+UsbCli g_cli(Serial, Serial, g_engine, g_model, g_status_light, ApiServer::kCliIdBit);
+StatusLightDriver g_status_light_driver;
 bool g_restart_pending = false;
 uint32_t g_restart_at_ms = 0;
+
+bridge::StatusSnapshot status_snapshot() {
+  bridge::StatusSnapshot s{};
+  s.network = g_network.serving() != bridge::Iface::kNone;
+  s.rnet_link = g_engine.link_up();
+  s.client = g_api->has_client();
+  s.portal = g_network.portal_active();
+  s.restarting = g_restart_pending;
+  s.uploading = g_api->ota_uploading();
+  s.upload_progress = g_api->ota_progress();
+  return s;
+}
+
+// For work that is about to block the main loop: there is no next tick to show it.
+void show_light_now(const bridge::StatusSnapshot& s) {
+  const uint32_t now = millis();
+  g_status_light_driver.show_now(g_status_light.update(now, s), now);
+}
+
+// Shows purple for work that blocks the main loop and ends in a restart. If it fails instead, the
+// loop's next tick shows the bridge's real state again.
+void show_restarting_now() {
+  bridge::StatusSnapshot s = status_snapshot();
+  s.restarting = true;
+  show_light_now(s);
+}
 
 void schedule_restart(uint32_t now_ms) {
   if (!g_restart_pending) {
     g_restart_pending = true;
     g_restart_at_ms = now_ms + kRestartDelayMs;
+    show_restarting_now();
     LOG_WARN("restarting in %lu ms", static_cast<unsigned long>(kRestartDelayMs));
     // Tell WebSocket clients now, while there is time for the close frames to go out; otherwise
     // they only notice the reboot through their own timeouts (up to 75 s for Home Assistant).
@@ -61,6 +92,9 @@ void schedule_restart(uint32_t now_ms) {
 
 void setup() {
   Serial.begin(config::kUsbSerialBaud);
+  // First, with nothing up yet: the LED keeps its last colour through a reset, and starting the
+  // network takes a while. It holds this colour until loop() runs.
+  show_light_now(bridge::StatusSnapshot{});
   Serial1.begin(config::kRnetBaud, SERIAL_8N1, config::kRnetRxPin, config::kRnetTxPin);
   g_cli.begin();
 
@@ -76,6 +110,12 @@ void setup() {
   g_settings.load(default_hostname);  // before the network: it sets the hostname
   g_api = new ApiServer(g_engine, g_model, g_network, g_settings, g_lock);  // once, at boot
   g_network.set_portal_hook([](bool opening) {
+    if (opening) {
+      // Opening the portal blocks for over half a second, so don't wait for the next tick.
+      bridge::StatusSnapshot status = status_snapshot();
+      status.portal = true;
+      show_light_now(status);
+    }
     g_api->set_paused(opening);
     // No mDNS while the portal is open: the API is paused, and saving Wi-Fi in the portal joins
     // Wi-Fi to test it, so the bridge was announced at its Wi-Fi address while serving on
@@ -86,6 +126,7 @@ void setup() {
       mdns::announce(g_settings.hostname, Network::id(), config::kFirmwareVersion);
     }
   });
+  g_network.set_portal_restart_hook(show_restarting_now);
   g_network.begin(double_reset);
   g_cli.set_status_hook([](Print& out) { g_network.print_status(out); });
   g_cli.set_scan_hook([](Print& out) { g_network.start_scan(out); });
@@ -109,7 +150,7 @@ void loop() {
     if (!g_network.portal_active()) {  // otherwise announced when the portal closes
       mdns::announce(g_settings.hostname, Network::id(), config::kFirmwareVersion);
     }
-    ota::begin(g_settings.hostname, g_settings.ota_password);
+    ota::begin(g_settings.hostname, g_settings.ota_password, show_restarting_now);
   }
   ota::loop();
 
@@ -132,9 +173,20 @@ void loop() {
   g_cli.poll(now, changed, link_changed);
   xSemaphoreGive(g_lock);
 
+  // Before the light: after a portal save, purple is already showing and must stay.
   if (g_api->take_restart_requested() || g_network.take_restart_requested()) {
     schedule_restart(now);
   }
+  if (g_api->take_factory_reset_requested()) {
+    schedule_restart(now);  // first, so purple shows while the erase blocks
+    LOG_WARN("factory reset: erasing settings and Wi-Fi credentials");
+    Settings::factory_reset();
+  }
+
+  // Not `now`: a hook may have updated the light since, and its clock can't go back.
+  const uint32_t light_ms = millis();
+  g_status_light_driver.show(g_status_light.update(light_ms, status_snapshot()), light_ms);
+
   if (g_restart_pending && static_cast<int32_t>(now - g_restart_at_ms) >= 0) {
     ESP.restart();
   }

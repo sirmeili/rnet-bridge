@@ -57,7 +57,6 @@ mypy custom_components/rnet_bridge tools
 # HACS and hassfest validation run only in GitHub Actions (validate.yml); check them after pushing
 ```
 
-`platformio.ini` also has `esp32-ledtest`, the status LED and user button test (`src/ledtest/`). CI doesn't build it.
 `python tools/fake_bridge.py --port 8080` stands in for a bridge when there is no hardware.
 
 ## Golden rules

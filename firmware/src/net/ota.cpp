@@ -10,7 +10,7 @@ namespace {
 bool g_started = false;
 }  // namespace
 
-void begin(const char* hostname, const char* password) {
+void begin(const char* hostname, const char* password, void (*on_start)()) {
   if (g_started) {
     return;
   }
@@ -19,7 +19,10 @@ void begin(const char* hostname, const char* password) {
   if (password[0] != '\0') {
     ArduinoOTA.setPassword(password);
   }
-  ArduinoOTA.onStart([]() { LOG_WARN("ota: ArduinoOTA upload started"); });
+  ArduinoOTA.onStart([on_start]() {
+    LOG_WARN("ota: ArduinoOTA upload started");
+    on_start();
+  });
   ArduinoOTA.onError([](ota_error_t e) { LOG_ERROR("ota: ArduinoOTA error %d", static_cast<int>(e)); });
   ArduinoOTA.begin();
   g_started = true;

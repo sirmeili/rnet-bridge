@@ -11,6 +11,8 @@
 #include <freertos/queue.h>
 #include <freertos/semphr.h>
 
+#include <atomic>
+
 #include "api_protocol.h"
 #include "net/network.h"
 #include "net/settings.h"
@@ -31,14 +33,23 @@ class ApiServer {
   // A command result whose id this server issued (see owns_result).
   void on_result(const rnet::CommandResult& r);
   static bool owns_result(uint32_t id) { return (id & kCliIdBit) == 0; }
+  // True while any authorized client is connected. Call from the main loop only.
+  bool has_client() const;
   // The portal needs port 80: stop serving while it is open.
   void set_paused(bool paused);
   // Closes every WebSocket client with a close frame and refuses new ones, so clients notice a
   // restart at once instead of through a timeout. Called when a restart is scheduled.
   void close_all();
-  // True once after OTA succeeded or a factory reset was requested: the caller restarts. A factory
-  // reset's erase runs here, in the main loop. Call from the main loop only.
+  // True once after OTA succeeded: the caller restarts. Call from the main loop only.
   bool take_restart_requested();
+  // True once after a factory reset was requested: the caller erases the settings and restarts.
+  // Call from the main loop only.
+  bool take_factory_reset_requested();
+  // The firmware upload in progress, for the status light. An upload counts once it is accepted, and
+  // until it fails or, if it succeeds, the board restarts. The progress changes with each piece of
+  // data. Safe from any task.
+  bool ota_uploading() const { return ota_uploading_; }
+  uint32_t ota_progress() const { return ota_progress_; }
   // Engine frame tap (Engine::set_frame_tap) for trace_frames.
   static void frame_tap(void* ctx, bool tx, const uint8_t* wire, size_t len);
 
@@ -85,6 +96,7 @@ class ApiServer {
   bridge::BridgeInfo info() const;
   bool authorized(AsyncWebServerRequest* request, const char* secret) const;
   void handle_status(AsyncWebServerRequest* request);
+  void fail_ota();
   void handle_ota_upload(AsyncWebServerRequest* request, size_t index, uint8_t* data, size_t len,
                          bool final);
 
@@ -107,8 +119,12 @@ class ApiServer {
   uint32_t last_cleanup_ms_ = 0;
   volatile bool restart_requested_ = false;
   volatile bool factory_reset_requested_ = false;
-  volatile bool ota_authorized_ = false;
-  volatile bool ota_ok_ = false;
+
+  // Written on the async_tcp task only. The main loop reads the atomics.
+  std::atomic<bool> ota_uploading_{false};
+  std::atomic<uint32_t> ota_progress_{0};
+  const AsyncWebServerRequest* ota_request_ = nullptr;  // the upload's owner, only to compare with
+  bool ota_ok_ = false;                                 // the owner's image is complete and valid
 
   char buf_[2048];  // outgoing message, main loop only
 };

@@ -19,6 +19,11 @@ class Network {
   // server can only bind port 80 once the API server has let go of it.
   void set_portal_hook(void (*hook)(bool opening)) { portal_hook_ = hook; }
 
+  // Called when a portal request that ends in a restart arrives, before it is handled: saving
+  // settings, or the portal's own restart, erase and firmware upload pages. Handling one can block
+  // loop() until the reboot. If loop() returns and no restart is requested, it failed.
+  void set_portal_restart_hook(void (*hook)()) { portal_restart_hook_ = hook; }
+
   // Starts Ethernet. `force_portal` after a double reset. Blocks briefly (PHY power-up).
   void begin(bool force_portal);
   void loop(uint32_t now_ms);
@@ -57,4 +62,5 @@ class Network {
   uint32_t eth_events_seen_ = 0;
   Print* scan_out_ = nullptr;
   void (*portal_hook_)(bool opening) = nullptr;
+  void (*portal_restart_hook_)() = nullptr;
 };

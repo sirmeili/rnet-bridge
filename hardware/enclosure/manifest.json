@@ -382,7 +382,7 @@
       ]
     },
     "lit-button-led-asm": {
-      "label": "Status Button LED",
+      "label": "Status light",
       "explode": [
         0,
         0,
