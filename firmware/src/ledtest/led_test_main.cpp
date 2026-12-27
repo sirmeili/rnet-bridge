@@ -7,9 +7,10 @@
 //   1..9     brightness (1 = dim, 9 = full; default 3)
 #include <Arduino.h>
 
+#include "config.h"
+
 namespace {
 
-constexpr uint8_t kLedPin = 32;
 constexpr uint32_t kStepMs = 1000;
 // User button: input-only, external pull-up on the board, low when pressed (docs/hardware.md).
 constexpr uint8_t kButtonPin = 34;
@@ -59,7 +60,7 @@ uint8_t scale(uint8_t v) { return static_cast<uint8_t>((v * brightness) / 9); }
 void show(size_t i) {
     const Colour& c = kColours[i];
     // neopixelWrite takes R, G, B and sends GRB on the wire.
-    neopixelWrite(kLedPin, scale(c.r), scale(c.g), scale(c.b));
+    neopixelWrite(config::kStatusLightPin, scale(c.r), scale(c.g), scale(c.b));
     Serial.printf("LED: %s (brightness %u/9)%s\n", c.name, brightness, cycling ? "" : " [held]");
 }
 
@@ -69,8 +70,8 @@ void setup() {
     Serial.begin(115200);
     delay(200);
     pinMode(kButtonPin, INPUT);
-    Serial.printf("\nWS2812 test on GPIO%u, button on GPIO%u. Keys: r g b w o c, 1-9 brightness\n", kLedPin,
-                  kButtonPin);
+    Serial.printf("\nWS2812 test on GPIO%u, button on GPIO%u. Keys: r g b w o c, 1-9 brightness\n",
+                  config::kStatusLightPin, kButtonPin);
     show(current);
     last_step = millis();
 }
