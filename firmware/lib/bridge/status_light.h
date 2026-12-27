@@ -82,7 +82,7 @@ class StatusLight {
 
   Upload upload_;
   Problem no_network_;
-  Problem link_down_;
+  Problem rnet_down_;
   Problem no_client_;
   bool updated_ = false;   // update() has been called
   bool previewing_ = false;

@@ -67,7 +67,7 @@ constexpr LightName kLightNames[] = {
     {"portal", bridge::LightState::kPortalOpen},
     {"starting", bridge::LightState::kStarting},
     {"no-network", bridge::LightState::kNoNetwork},
-    {"link-down", bridge::LightState::kRnetLinkDown},
+    {"rnet-down", bridge::LightState::kRnetLinkDown},
     {"no-client", bridge::LightState::kNoClient},
     {"well", bridge::LightState::kAllIsWell},
 };

@@ -42,7 +42,7 @@ In the monitor, type `help` for the device firmware's USB commands. To check the
 | `led portal` | The setup portal is open |
 | `led starting` | Starting |
 | `led no-network` | No network |
-| `led link-down` | The bridge can't reach the controller |
+| `led rnet-down` | The bridge can't reach the controller |
 | `led no-client` | Nothing is connected to the bridge |
 | `led well` | All is well |
 

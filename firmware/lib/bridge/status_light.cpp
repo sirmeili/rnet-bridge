@@ -133,7 +133,7 @@ LightState StatusLight::pick(uint32_t now_ms, const StatusSnapshot& s) {
   const bool uploading = upload_.update(now_ms, s.uploading, s.upload_progress);
   const bool starting = still_starting(now_ms, s);
   const bool no_network = no_network_.update(now_ms, !s.network);
-  const bool link_down = link_down_.update(now_ms, !s.rnet_link);
+  const bool rnet_down = rnet_down_.update(now_ms, !s.rnet_link);
   const bool no_client = no_client_.update(now_ms, !s.client);
   if (s.restarting || uploading) {
     return LightState::kUpdating;
@@ -147,7 +147,7 @@ LightState StatusLight::pick(uint32_t now_ms, const StatusSnapshot& s) {
   if (no_network) {
     return LightState::kNoNetwork;
   }
-  if (link_down) {
+  if (rnet_down) {
     return LightState::kRnetLinkDown;
   }
   if (no_client) {
