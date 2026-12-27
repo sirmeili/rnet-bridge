@@ -17,6 +17,12 @@ class StatusLightDriver {
     if (written_ && (same(c, last_) || now_ms - last_write_ms_ < kMinWriteIntervalMs)) {
       return;
     }
+    show_now(c, now_ms);
+  }
+
+  // Writes the colour whatever was written last. For use just before something blocks the main
+  // loop, when there is no later tick for show() to catch up on.
+  void show_now(bridge::Rgb c, uint32_t now_ms) {
     written_ = true;
     last_ = c;
     last_write_ms_ = now_ms;

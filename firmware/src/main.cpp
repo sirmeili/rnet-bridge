@@ -61,10 +61,23 @@ void schedule_restart(uint32_t now_ms) {
   }
 }
 
+bridge::StatusSnapshot status_snapshot() {
+  bridge::StatusSnapshot s{};
+  s.network = g_network.serving() != bridge::Iface::kNone;
+  s.rnet_link = g_engine.link_up();
+  s.client = g_api->has_client();
+  s.portal = g_network.portal_active();
+  return s;
+}
+
 }  // namespace
 
 void setup() {
   Serial.begin(config::kUsbSerialBaud);
+  // First, with nothing up yet: the LED keeps its last colour through a reset, and starting the
+  // network takes a while. It holds this colour until loop() runs.
+  const uint32_t boot_ms = millis();
+  g_status_light_driver.show_now(g_status_light.update(boot_ms, bridge::StatusSnapshot{}), boot_ms);
   Serial1.begin(config::kRnetBaud, SERIAL_8N1, config::kRnetRxPin, config::kRnetTxPin);
   g_cli.begin();
 
@@ -80,6 +93,13 @@ void setup() {
   g_settings.load(default_hostname);  // before the network: it sets the hostname
   g_api = new ApiServer(g_engine, g_model, g_network, g_settings, g_lock);  // once, at boot
   g_network.set_portal_hook([](bool opening) {
+    if (opening) {
+      // Opening the portal blocks for over half a second, so don't wait for the next tick.
+      bridge::StatusSnapshot status = status_snapshot();
+      status.portal = true;
+      const uint32_t now = millis();
+      g_status_light_driver.show_now(g_status_light.update(now, status), now);
+    }
     g_api->set_paused(opening);
     // No mDNS while the portal is open: the API is paused, and saving Wi-Fi in the portal joins
     // Wi-Fi to test it, so the bridge was announced at its Wi-Fi address while serving on
@@ -136,11 +156,9 @@ void loop() {
   g_cli.poll(now, changed, link_changed);
   xSemaphoreGive(g_lock);
 
-  bridge::StatusSnapshot status{};
-  status.network = g_network.serving() != bridge::Iface::kNone;
-  status.rnet_link = g_engine.link_up();
-  status.client = g_api->has_client();
-  g_status_light_driver.show(g_status_light.update(now, status), now);
+  // Not `now`: the portal hook may have updated the light since, and its clock can't go back.
+  const uint32_t light_ms = millis();
+  g_status_light_driver.show(g_status_light.update(light_ms, status_snapshot()), light_ms);
 
   if (g_api->take_restart_requested() || g_network.take_restart_requested()) {
     schedule_restart(now);
