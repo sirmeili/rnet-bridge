@@ -1,0 +1,283 @@
+// Tests for the status light: what someone looking at it sees, given what the bridge reports over time.
+#include <unity.h>
+
+#include <algorithm>
+#include <cstdlib>
+
+#include "status_light.h"
+
+using bridge::Rgb;
+using bridge::StatusLight;
+using bridge::StatusSnapshot;
+
+void setUp() {}
+void tearDown() {}
+
+namespace {
+
+constexpr StatusSnapshot kHealthy{true, true, true};  // network, RNET link, client
+constexpr StatusSnapshot kNoNetwork{false, true, true};
+
+constexpr StatusSnapshot kLinkDown{true, false, true};
+constexpr StatusSnapshot kNoClient{true, true, false};
+
+constexpr uint32_t kTickMs = 5;
+
+enum class Hue { kDark, kRed, kAmber, kCyan, kGreen, kOther };
+
+Hue hue(Rgb c) {
+  if (c.r == 0 && c.g == 0 && c.b == 0) return Hue::kDark;
+  if (c.g == 0 && c.b == 0) return Hue::kRed;
+  if (c.b == 0 && c.r > c.g) return Hue::kAmber;
+  if (c.r == 0 && c.g == c.b) return Hue::kCyan;
+  if (c.r == 0 && c.b == 0) return Hue::kGreen;
+  return Hue::kOther;
+}
+
+// A light and its simulated clock.
+struct Bench {
+  explicit Bench(uint32_t start_ms = 0) : now(start_ms) {}
+
+  Hue see(const StatusSnapshot& s) { return hue(light.update(now, s)); }
+
+  // Runs the clock forward to just before `ms` from now, ticking all the way.
+  void run(const StatusSnapshot& s, uint32_t ms) {
+    const uint32_t start = now;
+    for (; now - start < ms; now += kTickMs) {
+      light.update(now, s);
+    }
+  }
+
+  StatusLight light;
+  uint32_t now;
+};
+
+// What an observer notes while watching for 12 s.
+struct Seen {
+  bool one_hue = true;    // apart from being dark
+  Hue lit_hue = Hue::kDark;
+  int flashes = 0;        // times it went from dark to lit
+  uint32_t lit_ms = 0;
+  uint32_t longest_flash_ms = 0;
+  int brightest = 0;
+  int biggest_step = 0;   // largest brightness jump between two ticks
+  int dimmest = 255;
+};
+constexpr uint32_t kWatchMs = 12000;
+
+Seen watch(Bench& b, const StatusSnapshot& s) {
+  Seen seen;
+  int last = -1;
+  uint32_t flash_ms = 0;
+  const uint32_t start = b.now;
+  for (; b.now - start < kWatchMs; b.now += kTickMs) {
+    const Rgb c = b.light.update(b.now, s);
+    const int level = std::max({c.r, c.g, c.b});
+    if (level > 0) {
+      if (seen.lit_hue != Hue::kDark && hue(c) != seen.lit_hue) seen.one_hue = false;
+      seen.lit_hue = hue(c);
+      seen.lit_ms += kTickMs;
+      flash_ms += kTickMs;
+      seen.longest_flash_ms = std::max(seen.longest_flash_ms, flash_ms);
+      if (last == 0) ++seen.flashes;
+    } else {
+      flash_ms = 0;
+    }
+    if (last >= 0) seen.biggest_step = std::max(seen.biggest_step, std::abs(level - last));
+    seen.brightest = std::max(seen.brightest, level);
+    seen.dimmest = std::min(seen.dimmest, level);
+    last = level;
+  }
+  return seen;
+}
+
+void assert_hue(Hue expected, Hue actual) {
+  TEST_ASSERT_EQUAL_INT(static_cast<int>(expected), static_cast<int>(actual));
+}
+
+// --- Colours and rhythms ---
+
+void test_no_network_is_a_fast_red_blink() {
+  Bench b;
+  b.run(kNoNetwork, 3000);
+  const Seen s = watch(b, kNoNetwork);
+  assert_hue(Hue::kRed, s.lit_hue);
+  TEST_ASSERT_TRUE(s.one_hue);
+  TEST_ASSERT_GREATER_OR_EQUAL_INT(24, s.flashes);  // at least 2 a second
+  TEST_ASSERT_UINT32_WITHIN(kWatchMs / 10, kWatchMs / 2, s.lit_ms);
+}
+
+void test_rnet_link_down_is_a_slow_amber_blink() {
+  Bench b;
+  b.run(kLinkDown, 3000);
+  const Seen s = watch(b, kLinkDown);
+  assert_hue(Hue::kAmber, s.lit_hue);
+  TEST_ASSERT_TRUE(s.one_hue);
+  TEST_ASSERT_GREATER_THAN_INT(0, s.flashes);
+  TEST_ASSERT_LESS_OR_EQUAL_INT(12, s.flashes);  // at most 1 a second
+  TEST_ASSERT_UINT32_WITHIN(kWatchMs / 10, kWatchMs / 2, s.lit_ms);
+}
+
+void test_no_client_is_one_short_cyan_flash_every_2_s() {
+  Bench b;
+  b.run(kNoClient, 3000);
+  assert_hue(Hue::kCyan, b.see(kNoClient));  // the first flash starts as the state shows
+  b.run(kNoClient, 1000);                    // watch from the middle of a gap
+  const Seen s = watch(b, kNoClient);
+  assert_hue(Hue::kCyan, s.lit_hue);
+  TEST_ASSERT_TRUE(s.one_hue);
+  TEST_ASSERT_EQUAL_INT(6, s.flashes);
+  TEST_ASSERT_LESS_OR_EQUAL_UINT32(200, s.longest_flash_ms);
+}
+
+void test_all_is_well_is_a_slow_green_breathe() {
+  Bench b;
+  const Seen s = watch(b, kHealthy);
+  assert_hue(Hue::kGreen, s.lit_hue);
+  TEST_ASSERT_TRUE(s.one_hue);
+  TEST_ASSERT_GREATER_THAN_INT(0, s.dimmest);                    // never goes out
+  TEST_ASSERT_GREATER_OR_EQUAL_INT(2 * s.dimmest, s.brightest);  // but visibly moves
+  TEST_ASSERT_LESS_OR_EQUAL_INT(2, s.biggest_step);              // and has no jumps
+}
+
+void test_all_is_well_is_dimmer_than_every_problem() {
+  Bench well;
+  const int dim = watch(well, kHealthy).brightest;
+  for (const StatusSnapshot& problem : {kNoNetwork, kLinkDown, kNoClient}) {
+    Bench b;
+    b.run(problem, 3000);
+    TEST_ASSERT_GREATER_THAN_INT(2 * dim, watch(b, problem).brightest);
+  }
+}
+
+// --- Priorities ---
+
+void test_the_most_important_problem_wins() {
+  struct Case {
+    StatusSnapshot s;
+    Hue expected;
+  };
+  constexpr Case kCases[] = {
+      {{false, false, false}, Hue::kRed}, {{false, false, true}, Hue::kRed},
+      {{false, true, false}, Hue::kRed},  {{true, false, false}, Hue::kAmber},
+      {{true, true, false}, Hue::kCyan},  {{true, true, true}, Hue::kGreen},
+  };
+  for (const Case& c : kCases) {
+    Bench b;
+    b.run(c.s, 3000);
+    assert_hue(c.expected, b.see(c.s));
+  }
+}
+
+// --- The 3 s rule ---
+
+void test_a_problem_shows_once_it_has_lasted_3_s() {
+  for (const StatusSnapshot& problem : {kNoNetwork, kLinkDown, kNoClient}) {
+    StatusLight light;
+    light.update(10000, kHealthy);
+    light.update(20000, problem);
+    assert_hue(Hue::kGreen, hue(light.update(22999, problem)));
+    TEST_ASSERT_FALSE(hue(light.update(23000, problem)) == Hue::kGreen);
+  }
+}
+
+void test_short_drop_outs_are_ignored_and_do_not_add_up() {
+  Bench b;
+  for (int i = 0; i < 5; ++i) {
+    b.run(kNoClient, 2900);
+    assert_hue(Hue::kGreen, b.see(kNoClient));
+    b.run(kHealthy, 100);
+  }
+}
+
+void test_recovery_shows_at_once() {
+  for (const StatusSnapshot& problem : {kNoNetwork, kLinkDown, kNoClient}) {
+    Bench b;
+    b.run(problem, 10000);
+    assert_hue(Hue::kGreen, b.see(kHealthy));
+  }
+}
+
+void test_each_problem_has_its_own_timer() {
+  StatusLight light;
+  light.update(0, kNoNetwork);
+  light.update(2000, {false, false, true});
+  assert_hue(Hue::kRed, hue(light.update(3000, {false, false, true})));
+  // The network is back, but the RNET link has only been down for 2 s.
+  assert_hue(Hue::kGreen, hue(light.update(4000, kLinkDown)));
+  assert_hue(Hue::kGreen, hue(light.update(4999, kLinkDown)));
+  assert_hue(Hue::kAmber, hue(light.update(5000, kLinkDown)));
+}
+
+void test_fixing_one_problem_shows_the_next_at_once() {
+  Bench b;
+  b.run({false, false, false}, 3000);
+  assert_hue(Hue::kRed, b.see({false, false, false}));
+  assert_hue(Hue::kAmber, b.see({true, false, false}));
+  assert_hue(Hue::kCyan, b.see({true, true, false}));
+  assert_hue(Hue::kGreen, b.see(kHealthy));
+}
+
+void test_a_more_important_problem_takes_over() {
+  Bench b;
+  b.run(kNoClient, 5000);
+  b.run({false, true, false}, 3000);
+  assert_hue(Hue::kRed, b.see({false, true, false}));
+}
+
+// --- millis() wrapping round (every 49.7 days) ---
+
+void test_the_3_s_rule_survives_the_clock_wrapping() {
+  const uint32_t start = 0xFFFFFC00u;  // ~1 s before the wrap
+  StatusLight light;
+  light.update(start, kNoNetwork);
+  assert_hue(Hue::kGreen, hue(light.update(start + 2999, kNoNetwork)));
+  assert_hue(Hue::kRed, hue(light.update(start + 3000, kNoNetwork)));
+}
+
+void test_a_problem_older_than_the_clock_still_shows() {
+  StatusLight light;
+  light.update(1000, kNoNetwork);
+  assert_hue(Hue::kRed, hue(light.update(4000, kNoNetwork)));
+  // 49.7 days later millis() reads the same as when the network was lost.
+  TEST_ASSERT_FALSE(hue(light.update(0xFFFFFFFFu, kNoNetwork)) == Hue::kGreen);
+  TEST_ASSERT_FALSE(hue(light.update(1000, kNoNetwork)) == Hue::kGreen);
+}
+
+void test_rhythms_do_not_skip_when_the_clock_wraps() {
+  // Each state has been shown for almost 49.7 days, and the watch straddles that moment.
+  Bench breathe(1000);
+  breathe.see(kHealthy);
+  breathe.now -= 6000;
+  TEST_ASSERT_LESS_OR_EQUAL_INT(2, watch(breathe, kHealthy).biggest_step);
+
+  Bench flash(1000);
+  flash.run(kNoClient, 3000);
+  assert_hue(Hue::kCyan, flash.see(kNoClient));
+  flash.now -= 5000;
+  const Seen s = watch(flash, kNoClient);
+  TEST_ASSERT_EQUAL_INT(6, s.flashes);
+  TEST_ASSERT_LESS_OR_EQUAL_UINT32(200, s.longest_flash_ms);
+}
+
+}  // namespace
+
+int main() {
+  UNITY_BEGIN();
+  RUN_TEST(test_no_network_is_a_fast_red_blink);
+  RUN_TEST(test_rnet_link_down_is_a_slow_amber_blink);
+  RUN_TEST(test_no_client_is_one_short_cyan_flash_every_2_s);
+  RUN_TEST(test_all_is_well_is_a_slow_green_breathe);
+  RUN_TEST(test_all_is_well_is_dimmer_than_every_problem);
+  RUN_TEST(test_the_most_important_problem_wins);
+  RUN_TEST(test_a_problem_shows_once_it_has_lasted_3_s);
+  RUN_TEST(test_short_drop_outs_are_ignored_and_do_not_add_up);
+  RUN_TEST(test_recovery_shows_at_once);
+  RUN_TEST(test_each_problem_has_its_own_timer);
+  RUN_TEST(test_fixing_one_problem_shows_the_next_at_once);
+  RUN_TEST(test_a_more_important_problem_takes_over);
+  RUN_TEST(test_the_3_s_rule_survives_the_clock_wrapping);
+  RUN_TEST(test_a_problem_older_than_the_clock_still_shows);
+  RUN_TEST(test_rhythms_do_not_skip_when_the_clock_wraps);
+  return UNITY_END();
+}
