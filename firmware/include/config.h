@@ -18,6 +18,9 @@ constexpr int kRnetRxPin = 36;
 constexpr int kRnetTxPin = 4;
 constexpr uint32_t kRnetBaud = 19200;  // 8N1, no flow control
 
+// Data line of the status light's WS2812 LED (docs/hardware.md).
+constexpr uint8_t kStatusLightPin = 32;
+
 // A partial RX frame is dropped if no byte arrives for this long. One byte at 19200 baud takes
 // ~0.5 ms, and frames are sent back-to-back.
 constexpr uint32_t kRnetInterByteTimeoutMs = 50;

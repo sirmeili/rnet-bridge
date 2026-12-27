@@ -15,7 +15,9 @@
 #include "net/settings.h"
 #include "platform/log.h"
 #include "platform/serial_port.h"
+#include "platform/status_light_driver.h"
 #include "rnet_engine.h"
+#include "status_light.h"
 #include "usb_cli.h"
 #include "zone_model.h"
 
@@ -43,6 +45,8 @@ Network g_network(g_settings);
 ApiServer* g_api = nullptr;
 UsbCli g_cli(Serial, Serial, g_engine, g_model, ApiServer::kCliIdBit);
 bridge::DoubleResetDetector g_double_reset;
+bridge::StatusLight g_status_light;
+StatusLightDriver g_status_light_driver;
 bool g_restart_pending = false;
 uint32_t g_restart_at_ms = 0;
 
@@ -131,6 +135,12 @@ void loop() {
   g_api->loop(now, changed, link_changed);
   g_cli.poll(now, changed, link_changed);
   xSemaphoreGive(g_lock);
+
+  bridge::StatusSnapshot status{};
+  status.network = g_network.serving() != bridge::Iface::kNone;
+  status.rnet_link = g_engine.link_up();
+  status.client = g_api->has_client();
+  g_status_light_driver.show(g_status_light.update(now, status), now);
 
   if (g_api->take_restart_requested() || g_network.take_restart_requested()) {
     schedule_restart(now);

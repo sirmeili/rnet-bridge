@@ -31,6 +31,8 @@ class ApiServer {
   // A command result whose id this server issued (see owns_result).
   void on_result(const rnet::CommandResult& r);
   static bool owns_result(uint32_t id) { return (id & kCliIdBit) == 0; }
+  // True while any authorized client is connected. Call from the main loop only.
+  bool has_client() const;
   // The portal needs port 80: stop serving while it is open.
   void set_paused(bool paused);
   // Closes every WebSocket client with a close frame and refuses new ones, so clients notice a

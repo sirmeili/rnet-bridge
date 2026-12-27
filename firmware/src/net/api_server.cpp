@@ -70,6 +70,15 @@ void ApiServer::begin() {
   server_.begin();
 }
 
+bool ApiServer::has_client() const {
+  for (const Client& c : clients_) {
+    if (c.used && c.authed) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void ApiServer::close_all() {
   closing_ = true;
   ws_.closeAll();
