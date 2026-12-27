@@ -19,14 +19,16 @@ struct StatusSnapshot {
 };
 
 // What the light can show, highest priority first.
-enum class LightState : uint8_t { kNoNetwork, kRnetLinkDown, kNoClient, kAllIsWell };
+enum class LightState : uint8_t { kStarting, kNoNetwork, kRnetLinkDown, kNoClient, kAllIsWell };
 
 class StatusLight {
  public:
   // A problem shows only after lasting this long. Recovery shows at once.
   static constexpr uint32_t kProblemDelayMs = 3000;
+  // Starting ends this long after the first update(), if not everything has come up by then.
+  static constexpr uint32_t kStartingMs = 15000;
 
-  // The colour to show now. Call every main loop tick.
+  // The colour to show now. Call once early at boot, then every main loop tick.
   Rgb update(uint32_t now_ms, const StatusSnapshot& s);
 
  private:
@@ -42,13 +44,16 @@ class StatusLight {
     uint32_t since_ms_ = 0;
   };
 
+  bool still_starting(uint32_t now_ms, const StatusSnapshot& s);
   LightState pick(uint32_t now_ms, const StatusSnapshot& s);
 
   Problem no_network_;
   Problem link_down_;
   Problem no_client_;
-  bool started_ = false;
-  LightState shown_ = LightState::kAllIsWell;
+  bool updated_ = false;   // update() has been called
+  bool starting_ = true;  // latched off, so it doesn't return until the next boot
+  uint32_t boot_ms_ = 0;
+  LightState shown_ = LightState::kStarting;
   uint32_t cycle_start_ms_ = 0;  // when the shown state's current rhythm cycle began
 };
 

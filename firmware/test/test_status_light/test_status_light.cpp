@@ -20,10 +20,11 @@ constexpr StatusSnapshot kNoNetwork{false, true, true};
 
 constexpr StatusSnapshot kLinkDown{true, false, true};
 constexpr StatusSnapshot kNoClient{true, true, false};
+constexpr StatusSnapshot kNothingUp{false, false, false};
 
 constexpr uint32_t kTickMs = 5;
 
-enum class Hue { kDark, kRed, kAmber, kCyan, kGreen, kOther };
+enum class Hue { kDark, kRed, kAmber, kCyan, kGreen, kWhite, kOther };
 
 Hue hue(Rgb c) {
   if (c.r == 0 && c.g == 0 && c.b == 0) return Hue::kDark;
@@ -31,12 +32,20 @@ Hue hue(Rgb c) {
   if (c.b == 0 && c.r > c.g) return Hue::kAmber;
   if (c.r == 0 && c.g == c.b) return Hue::kCyan;
   if (c.r == 0 && c.b == 0) return Hue::kGreen;
+  if (c.r == c.g && c.g == c.b) return Hue::kWhite;
   return Hue::kOther;
 }
 
-// A light and its simulated clock.
+// A light and its simulated clock. The light has finished starting, unless made with booting().
 struct Bench {
-  explicit Bench(uint32_t start_ms = 0) : now(start_ms) {}
+  explicit Bench(uint32_t start_ms = 0) : now(start_ms) { light.update(now, kHealthy); }
+
+  static Bench booting(uint32_t start_ms = 0) {
+    Bench b;
+    b.light = StatusLight();
+    b.now = start_ms;
+    return b;
+  }
 
   Hue see(const StatusSnapshot& s) { return hue(light.update(now, s)); }
 
@@ -200,6 +209,7 @@ void test_recovery_shows_at_once() {
 
 void test_each_problem_has_its_own_timer() {
   StatusLight light;
+  light.update(0, kHealthy);
   light.update(0, kNoNetwork);
   light.update(2000, {false, false, true});
   assert_hue(Hue::kRed, hue(light.update(3000, {false, false, true})));
@@ -225,11 +235,76 @@ void test_a_more_important_problem_takes_over() {
   assert_hue(Hue::kRed, b.see({false, true, false}));
 }
 
+// --- Starting ---
+
+// Runs the clock forward by `ms`, checking every millisecond that only the white pulse shows.
+void run_starting(Bench& b, const StatusSnapshot& s, uint32_t ms) {
+  const uint32_t start = b.now;
+  for (; b.now - start < ms; ++b.now) {
+    const Hue seen = b.see(s);
+    TEST_ASSERT_TRUE(seen == Hue::kWhite || seen == Hue::kDark);
+  }
+}
+
+void test_starting_is_a_quick_white_pulse() {
+  Bench b = Bench::booting();
+  // The LED keeps its last colour through a reset, so the first write must be visibly white.
+  assert_hue(Hue::kWhite, b.see(kNothingUp));
+  const Seen s = watch(b, kNothingUp);
+  assert_hue(Hue::kWhite, s.lit_hue);
+  TEST_ASSERT_TRUE(s.one_hue);
+  TEST_ASSERT_GREATER_OR_EQUAL_INT(12, s.flashes);  // at least 1 a second
+  TEST_ASSERT_LESS_THAN_INT(36, s.flashes);         // under 3 a second (photosensitivity)
+  TEST_ASSERT_LESS_OR_EQUAL_INT(5, s.biggest_step);  // fades instead of blinking
+}
+
+void test_starting_ends_once_everything_has_been_up_at_once() {
+  Bench b = Bench::booting();
+  // Each has been up, but never all together.
+  for (const StatusSnapshot& s : {kNoNetwork, kLinkDown, kNoClient}) {
+    run_starting(b, s, 1000);
+  }
+  assert_hue(Hue::kGreen, b.see(kHealthy));
+}
+
+void test_starting_ends_after_15_s_and_shows_a_lasting_problem_at_once() {
+  struct Case {
+    StatusSnapshot s;
+    Hue expected;
+  };
+  constexpr Case kCases[] = {
+      {kNothingUp, Hue::kRed}, {kLinkDown, Hue::kAmber}, {kNoClient, Hue::kCyan}};
+  for (const Case& c : kCases) {
+    for (const uint32_t boot : {0u, 0xFFFFE000u}) {  // the second wraps while starting
+      Bench b = Bench::booting(boot);
+      run_starting(b, c.s, 15000);
+      assert_hue(c.expected, b.see(c.s));
+    }
+  }
+}
+
+void test_starting_does_not_return() {
+  // Ended early.
+  Bench b = Bench::booting();
+  b.run(kNothingUp, 1000);
+  b.see(kHealthy);
+  assert_hue(Hue::kGreen, b.see(kNothingUp));
+  b.run(kNothingUp, 3000);
+  assert_hue(Hue::kRed, b.see(kNothingUp));
+  // Ended by the 15 s, then the clock reads the same as at boot, 49.7 days later.
+  Bench late = Bench::booting(1000);
+  late.run(kNothingUp, 15000);
+  assert_hue(Hue::kRed, late.see(kNothingUp));
+  late.now = 1000;
+  TEST_ASSERT_FALSE(late.see(kNothingUp) == Hue::kWhite);
+}
+
 // --- millis() wrapping round (every 49.7 days) ---
 
 void test_the_3_s_rule_survives_the_clock_wrapping() {
   const uint32_t start = 0xFFFFFC00u;  // ~1 s before the wrap
   StatusLight light;
+  light.update(start, kHealthy);
   light.update(start, kNoNetwork);
   assert_hue(Hue::kGreen, hue(light.update(start + 2999, kNoNetwork)));
   assert_hue(Hue::kRed, hue(light.update(start + 3000, kNoNetwork)));
@@ -237,6 +312,7 @@ void test_the_3_s_rule_survives_the_clock_wrapping() {
 
 void test_a_problem_older_than_the_clock_still_shows() {
   StatusLight light;
+  light.update(1000, kHealthy);
   light.update(1000, kNoNetwork);
   assert_hue(Hue::kRed, hue(light.update(4000, kNoNetwork)));
   // 49.7 days later millis() reads the same as when the network was lost.
@@ -276,6 +352,10 @@ int main() {
   RUN_TEST(test_each_problem_has_its_own_timer);
   RUN_TEST(test_fixing_one_problem_shows_the_next_at_once);
   RUN_TEST(test_a_more_important_problem_takes_over);
+  RUN_TEST(test_starting_is_a_quick_white_pulse);
+  RUN_TEST(test_starting_ends_once_everything_has_been_up_at_once);
+  RUN_TEST(test_starting_ends_after_15_s_and_shows_a_lasting_problem_at_once);
+  RUN_TEST(test_starting_does_not_return);
   RUN_TEST(test_the_3_s_rule_survives_the_clock_wrapping);
   RUN_TEST(test_a_problem_older_than_the_clock_still_shows);
   RUN_TEST(test_rhythms_do_not_skip_when_the_clock_wraps);

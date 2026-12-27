@@ -10,14 +10,16 @@ namespace {
 // Peak brightness, of 255.
 constexpr uint8_t kDimBrightness = 24;     // all is well
 constexpr uint8_t kBrightBrightness = 96;  // everything else
-constexpr uint8_t kBreatheFloor = 4;       // a breathe's lowest point: it never goes out
+constexpr uint8_t kBreatheFloor = 4;       // the breathe's lowest point: it never goes out
 
+constexpr Rgb kWhite{255, 255, 255};
 constexpr Rgb kRed{255, 0, 0};
 constexpr Rgb kAmber{255, 90, 0};
 constexpr Rgb kCyan{0, 255, 255};
 constexpr Rgb kGreen{0, 255, 0};
 
-// Under 3 flashes a second, the usual limit for photosensitive epilepsy.
+// No rhythm flashes more than 3 times a second, the usual limit for photosensitive epilepsy.
+constexpr uint32_t kPulsePeriodMs = 800;
 constexpr uint32_t kFastBlinkPeriodMs = 400;
 constexpr uint32_t kFastBlinkLitMs = 200;
 constexpr uint32_t kSlowBlinkPeriodMs = 2000;
@@ -26,7 +28,7 @@ constexpr uint32_t kFlashPeriodMs = 2000;
 constexpr uint32_t kFlashLitMs = 100;
 constexpr uint32_t kBreathePeriodMs = 4000;
 
-enum class Rhythm : uint8_t { kBlink, kBreathe };
+enum class Rhythm : uint8_t { kBlink, kPulse, kBreathe };
 
 struct Look {
   Rgb colour;
@@ -38,6 +40,8 @@ struct Look {
 
 constexpr Look look_of(LightState state) {
   switch (state) {
+    case LightState::kStarting:
+      return {kWhite, kBrightBrightness, Rhythm::kPulse, kPulsePeriodMs, 0};
     case LightState::kNoNetwork:
       return {kRed, kBrightBrightness, Rhythm::kBlink, kFastBlinkPeriodMs, kFastBlinkLitMs};
     case LightState::kRnetLinkDown:
@@ -55,11 +59,12 @@ uint8_t level_at(const Look& look, uint32_t phase_ms) {
   if (look.rhythm == Rhythm::kBlink) {
     return phase_ms < look.lit_ms ? look.brightness : 0;
   }
-  // Breathe: from the peak down to the floor and back.
+  // Fade from the peak down to the floor and back. A pulse goes right out, a breathe doesn't.
+  const uint8_t floor = look.rhythm == Rhythm::kBreathe ? kBreatheFloor : 0;
   const uint32_t half = look.period_ms / 2;
   const uint32_t from_floor = phase_ms < half ? half - phase_ms : phase_ms - half;
-  const uint32_t range = look.brightness - kBreatheFloor;
-  return static_cast<uint8_t>(kBreatheFloor + range * from_floor / half);
+  const uint32_t range = look.brightness - floor;
+  return static_cast<uint8_t>(floor + range * from_floor / half);
 }
 
 uint8_t scale(uint8_t channel, uint8_t level) {
@@ -84,11 +89,23 @@ bool StatusLight::Problem::update(uint32_t now_ms, bool present) {
   return lasted_;
 }
 
+bool StatusLight::still_starting(uint32_t now_ms, const StatusSnapshot& s) {
+  const bool all_up = s.network && s.rnet_link && s.client;
+  if (all_up || now_ms - boot_ms_ >= kStartingMs) {
+    starting_ = false;
+  }
+  return starting_;
+}
+
 LightState StatusLight::pick(uint32_t now_ms, const StatusSnapshot& s) {
-  // Update every timer first: a problem hidden behind a higher one still counts its 3 s.
+  // Update every timer first: a problem hidden behind a higher state still counts its 3 s.
+  const bool starting = still_starting(now_ms, s);
   const bool no_network = no_network_.update(now_ms, !s.network);
   const bool link_down = link_down_.update(now_ms, !s.rnet_link);
   const bool no_client = no_client_.update(now_ms, !s.client);
+  if (starting) {
+    return LightState::kStarting;
+  }
   if (no_network) {
     return LightState::kNoNetwork;
   }
@@ -102,9 +119,13 @@ LightState StatusLight::pick(uint32_t now_ms, const StatusSnapshot& s) {
 }
 
 Rgb StatusLight::update(uint32_t now_ms, const StatusSnapshot& s) {
+  if (!updated_) {
+    updated_ = true;
+    boot_ms_ = now_ms;
+    cycle_start_ms_ = now_ms;
+  }
   const LightState state = pick(now_ms, s);
-  if (!started_ || state != shown_) {
-    started_ = true;
+  if (state != shown_) {
     shown_ = state;
     cycle_start_ms_ = now_ms;
   }
