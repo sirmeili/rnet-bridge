@@ -12,6 +12,7 @@ constexpr uint8_t kDimBrightness = 24;     // all is well
 constexpr uint8_t kBrightBrightness = 96;  // everything else
 constexpr uint8_t kBreatheFloor = 4;       // the breathe's lowest point: it never goes out
 
+constexpr Rgb kPurple{160, 0, 255};
 constexpr Rgb kBlue{0, 0, 255};
 constexpr Rgb kWhite{255, 255, 255};
 constexpr Rgb kRed{255, 0, 0};
@@ -30,8 +31,9 @@ constexpr uint32_t kSlowBlinkLitMs = 1000;
 constexpr uint32_t kFlashPeriodMs = 2000;
 constexpr uint32_t kFlashLitMs = 100;
 constexpr uint32_t kBreathePeriodMs = 4000;
+constexpr uint32_t kSteadyPeriodMs = 1000;  // never seen: steady looks the same all through
 
-enum class Rhythm : uint8_t { kBlink, kDoubleBlink, kPulse, kBreathe };
+enum class Rhythm : uint8_t { kSteady, kBlink, kDoubleBlink, kPulse, kBreathe };
 
 struct Look {
   Rgb colour;
@@ -43,6 +45,9 @@ struct Look {
 
 constexpr Look look_of(LightState state) {
   switch (state) {
+    case LightState::kUpdating:
+      // Steady, because an upload or a restart can block the main loop: nothing could animate it.
+      return {kPurple, kBrightBrightness, Rhythm::kSteady, kSteadyPeriodMs, 0};
     case LightState::kPortalOpen:
       return {kBlue, kBrightBrightness, Rhythm::kDoubleBlink, kDoubleBlinkPeriodMs,
               kDoubleBlinkLitMs};
@@ -62,6 +67,9 @@ constexpr Look look_of(LightState state) {
 
 // Brightness at `phase_ms` into a cycle. Every rhythm starts lit, so a new state shows at once.
 uint8_t level_at(const Look& look, uint32_t phase_ms) {
+  if (look.rhythm == Rhythm::kSteady) {
+    return look.brightness;
+  }
   if (look.rhythm == Rhythm::kBlink) {
     return phase_ms < look.lit_ms ? look.brightness : 0;
   }
@@ -99,6 +107,19 @@ bool StatusLight::Problem::update(uint32_t now_ms, bool present) {
   return lasted_;
 }
 
+bool StatusLight::Upload::update(uint32_t now_ms, bool uploading, uint32_t progress) {
+  if (uploading && (!uploading_ || progress != progress_)) {
+    stalled_ = false;
+    last_data_ms_ = now_ms;
+  }
+  uploading_ = uploading;
+  progress_ = progress;
+  if (uploading && now_ms - last_data_ms_ >= kUploadStalledMs) {
+    stalled_ = true;
+  }
+  return uploading && !stalled_;
+}
+
 bool StatusLight::still_starting(uint32_t now_ms, const StatusSnapshot& s) {
   const bool all_up = s.network && s.rnet_link && s.client;
   if (all_up || now_ms - boot_ms_ >= kStartingMs) {
@@ -109,10 +130,14 @@ bool StatusLight::still_starting(uint32_t now_ms, const StatusSnapshot& s) {
 
 LightState StatusLight::pick(uint32_t now_ms, const StatusSnapshot& s) {
   // Update every timer first: a problem hidden behind a higher state still counts its 3 s.
+  const bool uploading = upload_.update(now_ms, s.uploading, s.upload_progress);
   const bool starting = still_starting(now_ms, s);
   const bool no_network = no_network_.update(now_ms, !s.network);
   const bool link_down = link_down_.update(now_ms, !s.rnet_link);
   const bool no_client = no_client_.update(now_ms, !s.client);
+  if (s.restarting || uploading) {
+    return LightState::kUpdating;
+  }
   if (s.portal) {
     return LightState::kPortalOpen;
   }

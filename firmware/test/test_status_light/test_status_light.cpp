@@ -25,14 +25,22 @@ constexpr StatusSnapshot kNothingUp{false, false, false};
 constexpr StatusSnapshot kPortal{true, true, true, true};  // double reset while Ethernet works
 constexpr StatusSnapshot kPortalNothingUp{false, false, false, true};
 
+// `base`, with a firmware upload that has had `progress` pieces of data so far.
+constexpr StatusSnapshot uploading(StatusSnapshot base, uint32_t progress) {
+  base.uploading = true;
+  base.upload_progress = progress;
+  return base;
+}
+
 constexpr uint32_t kTickMs = 5;
 
-enum class Hue { kDark, kRed, kAmber, kCyan, kGreen, kWhite, kBlue, kOther };
+enum class Hue { kDark, kRed, kAmber, kCyan, kGreen, kWhite, kBlue, kPurple, kOther };
 
 Hue hue(Rgb c) {
   if (c.r == 0 && c.g == 0 && c.b == 0) return Hue::kDark;
   if (c.g == 0 && c.b == 0) return Hue::kRed;
   if (c.r == 0 && c.g == 0) return Hue::kBlue;
+  if (c.g == 0) return Hue::kPurple;
   if (c.b == 0 && c.r > c.g) return Hue::kAmber;
   if (c.r == 0 && c.g == c.b) return Hue::kCyan;
   if (c.r == 0 && c.b == 0) return Hue::kGreen;
@@ -368,13 +376,104 @@ void test_closing_the_portal_shows_what_is_beneath_at_once() {
   assert_hue(Hue::kRed, starting.see(kNothingUp));
 }
 
+// --- Updates and restarts ---
+
+void test_an_upload_is_steady_purple_over_every_other_state() {
+  for (const StatusSnapshot& beneath :
+       {kHealthy, kNoNetwork, kLinkDown, kNoClient, kNothingUp, kPortal, kPortalNothingUp}) {
+    Bench b;
+    b.run(beneath, 5000);
+    const Rgb first = b.light.update(b.now, uploading(beneath, 0));
+    assert_hue(Hue::kPurple, hue(first));  // at once
+    for (uint32_t i = 1; i < 5000; ++i) {
+      b.now += kTickMs;
+      const Rgb c = b.light.update(b.now, uploading(beneath, i));
+      TEST_ASSERT_TRUE(c.r == first.r && c.g == first.g && c.b == first.b);
+    }
+  }
+  Bench starting = Bench::booting();
+  run_starting(starting, kNothingUp, 1000);
+  assert_hue(Hue::kPurple, starting.see(uploading(kNothingUp, 0)));
+}
+
+void test_purple_clears_10_s_after_the_last_data() {
+  for (const uint32_t start : {0u, 0xFFFFE000u}) {  // the second wraps while waiting
+    Bench b(start);
+    b.run(uploading(kHealthy, 1), 9995);
+    assert_hue(Hue::kPurple, b.see(uploading(kHealthy, 1)));
+    b.run(uploading(kHealthy, 2), 9999);  // data arrived just in time: another 10 s
+    b.now = start + 9995 + 9999;
+    assert_hue(Hue::kPurple, b.see(uploading(kHealthy, 2)));
+    b.now += 1;
+    assert_hue(Hue::kGreen, b.see(uploading(kHealthy, 2)));
+    b.run(uploading(kHealthy, 2), 20000);  // and stays clear
+    assert_hue(Hue::kGreen, b.see(uploading(kHealthy, 2)));
+    // Also once the clock reads the same as when the data stopped, 49.7 days later.
+    b.now = start + 9995;
+    assert_hue(Hue::kGreen, b.see(uploading(kHealthy, 2)));
+    // Data again: the upload had only paused.
+    assert_hue(Hue::kPurple, b.see(uploading(kHealthy, 3)));
+  }
+}
+
+void test_a_failed_upload_clears_purple_and_shows_what_is_beneath_at_once() {
+  struct Case {
+    StatusSnapshot s;
+    Hue expected;
+  };
+  constexpr Case kCases[] = {{kHealthy, Hue::kGreen},
+                             {kNoNetwork, Hue::kRed},
+                             {kLinkDown, Hue::kAmber},
+                             {kNoClient, Hue::kCyan},
+                             {kPortal, Hue::kBlue}};
+  for (const Case& c : kCases) {
+    Bench b;
+    b.run(uploading(c.s, 1), 5000);  // a problem counts its 3 s beneath the purple
+    assert_hue(c.expected, b.see(c.s));
+  }
+}
+
+void test_an_upload_after_a_failed_or_stalled_one_gets_its_own_10_s() {
+  // Failed, then retried. The progress happens to read the same as when the first one failed.
+  Bench failed;
+  failed.run(uploading(kHealthy, 1), 9000);
+  failed.see(kHealthy);
+  failed.run(uploading(kHealthy, 1), 9000);
+  assert_hue(Hue::kPurple, failed.see(uploading(kHealthy, 1)));
+
+  Bench stalled;
+  stalled.run(uploading(kHealthy, 0), 11000);
+  stalled.see(kHealthy);
+  assert_hue(Hue::kPurple, stalled.see(uploading(kHealthy, 0)));
+}
+
+void test_a_planned_restart_is_purple_until_it_happens() {
+  for (const StatusSnapshot& beneath :
+       {kHealthy, kNoNetwork, kLinkDown, kNoClient, kNothingUp, kPortal, kPortalNothingUp}) {
+    StatusSnapshot restarting = beneath;
+    restarting.restarting = true;
+    Bench b;
+    b.run(beneath, 5000);
+    assert_hue(Hue::kPurple, b.see(restarting));
+    b.run(uploading(restarting, 1), 11000);  // an upload that stalls
+    assert_hue(Hue::kPurple, b.see(uploading(restarting, 1)));
+    assert_hue(Hue::kPurple, b.see(restarting));  // and then fails
+    b.run(restarting, 20000);
+    assert_hue(Hue::kPurple, b.see(restarting));
+  }
+}
+
 // --- Telling the states apart ---
 
 void test_no_two_states_share_a_colour_or_a_rhythm() {
-  Seen seen[6];
+  Seen seen[7];
   int n = 0;
   Bench starting = Bench::booting();
   seen[n++] = watch(starting, kNothingUp);
+  Bench updating;
+  StatusSnapshot restarting = kHealthy;
+  restarting.restarting = true;
+  seen[n++] = watch(updating, restarting);
   for (const StatusSnapshot& s : {kPortal, kNoNetwork, kLinkDown, kNoClient, kHealthy}) {
     Bench b;
     b.run(s, 3000);
@@ -386,8 +485,12 @@ void test_no_two_states_share_a_colour_or_a_rhythm() {
   for (int i = 0; i < n; ++i) {
     for (int j = i + 1; j < n; ++j) {
       TEST_ASSERT_FALSE(seen[i].lit_hue == seen[j].lit_hue);
-      // Recognisable without the colour: how often it flashes, or how much of the time it is lit.
-      TEST_ASSERT_TRUE(clearly_differ(static_cast<uint32_t>(seen[i].flashes),
+      // Recognisable without the colour: how often it flashes, how much of the time it is lit, or
+      // whether it moves at all.
+      const bool one_is_steady = (seen[i].brightest == seen[i].dimmest) !=
+                                 (seen[j].brightest == seen[j].dimmest);
+      TEST_ASSERT_TRUE(one_is_steady ||
+                       clearly_differ(static_cast<uint32_t>(seen[i].flashes),
                                       static_cast<uint32_t>(seen[j].flashes)) ||
                        clearly_differ(seen[i].lit_ms, seen[j].lit_ms));
     }
@@ -454,6 +557,11 @@ int main() {
   RUN_TEST(test_the_portal_is_a_blue_double_blink);
   RUN_TEST(test_the_portal_overrides_starting_and_every_problem_at_once);
   RUN_TEST(test_closing_the_portal_shows_what_is_beneath_at_once);
+  RUN_TEST(test_an_upload_is_steady_purple_over_every_other_state);
+  RUN_TEST(test_purple_clears_10_s_after_the_last_data);
+  RUN_TEST(test_a_failed_upload_clears_purple_and_shows_what_is_beneath_at_once);
+  RUN_TEST(test_an_upload_after_a_failed_or_stalled_one_gets_its_own_10_s);
+  RUN_TEST(test_a_planned_restart_is_purple_until_it_happens);
   RUN_TEST(test_no_two_states_share_a_colour_or_a_rhythm);
   RUN_TEST(test_the_3_s_rule_survives_the_clock_wrapping);
   RUN_TEST(test_a_problem_older_than_the_clock_still_shows);

@@ -17,10 +17,14 @@ struct StatusSnapshot {
   bool rnet_link;  // the controller answers
   bool client;     // an authorized WebSocket client is connected
   bool portal = false;  // the setup portal is open or opening
+  bool restarting = false;       // a restart is planned, or work that ends in one is blocking
+  bool uploading = false;        // an accepted firmware upload is in progress. False once it fails
+  uint32_t upload_progress = 0;  // changes whenever the upload receives data
 };
 
 // What the light can show, highest priority first.
 enum class LightState : uint8_t {
+  kUpdating,  // or restarting
   kPortalOpen,
   kStarting,
   kNoNetwork,
@@ -35,6 +39,9 @@ class StatusLight {
   static constexpr uint32_t kProblemDelayMs = 3000;
   // Starting ends this long after the first update(), if not everything has come up by then.
   static constexpr uint32_t kStartingMs = 15000;
+
+  // An upload that receives no data for this long stops showing.
+  static constexpr uint32_t kUploadStalledMs = 10000;
 
   // The colour to show now. Call once early at boot, then every main loop tick.
   Rgb update(uint32_t now_ms, const StatusSnapshot& s);
@@ -52,9 +59,23 @@ class StatusLight {
     uint32_t since_ms_ = 0;
   };
 
+  // An upload in progress, until it has had no data for kUploadStalledMs.
+  class Upload {
+   public:
+    // True while the upload is live.
+    bool update(uint32_t now_ms, bool uploading, uint32_t progress);
+
+   private:
+    bool uploading_ = false;
+    bool stalled_ = false;  // latched until data arrives, so millis() wrapping round can't undo it
+    uint32_t progress_ = 0;
+    uint32_t last_data_ms_ = 0;
+  };
+
   bool still_starting(uint32_t now_ms, const StatusSnapshot& s);
   LightState pick(uint32_t now_ms, const StatusSnapshot& s);
 
+  Upload upload_;
   Problem no_network_;
   Problem link_down_;
   Problem no_client_;
