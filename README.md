@@ -92,6 +92,7 @@ what most needs attention:
 
 | Light | Meaning | What to do |
 |---|---|---|
+| Purple, steady | Updating or restarting | Don't unplug it |
 | Blue, double blink | The setup portal is open | Join its Wi-Fi and set the bridge up |
 | White, quick pulse | Starting | Wait |
 | Red, fast blink | No network | Check Ethernet or Wi-Fi |
@@ -101,7 +102,8 @@ what most needs attention:
 
 If several apply, the highest in the table shows. A problem shows once it has lasted 3 seconds, and clears as soon as
 it is fixed. Starting lasts until the network, the controller and Home Assistant are all connected, or 15 seconds at
-most. After a restart of Home Assistant or the bridge, cyan can last up to about a minute.
+most. After a restart of Home Assistant or the bridge, cyan can last up to about a minute. If an update fails, purple
+clears by itself.
 
 ## Known limitations
 
