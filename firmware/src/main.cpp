@@ -94,8 +94,7 @@ void setup() {
   Serial.begin(config::kUsbSerialBaud);
   // First, with nothing up yet: the LED keeps its last colour through a reset, and starting the
   // network takes a while. It holds this colour until loop() runs.
-  const uint32_t boot_ms = millis();
-  g_status_light_driver.show_now(g_status_light.update(boot_ms, bridge::StatusSnapshot{}), boot_ms);
+  show_light_now(bridge::StatusSnapshot{});
   Serial1.begin(config::kRnetBaud, SERIAL_8N1, config::kRnetRxPin, config::kRnetTxPin);
   g_cli.begin();
 
