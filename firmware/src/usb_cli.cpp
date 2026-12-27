@@ -57,13 +57,33 @@ const char* error_name(rnet::CommandError e) {
   return "?";
 }
 
+// The states `led` can preview, highest priority first.
+struct LightName {
+  const char* name;
+  bridge::LightState state;
+};
+constexpr LightName kLightNames[] = {
+    {"updating", bridge::LightState::kUpdating},
+    {"portal", bridge::LightState::kPortalOpen},
+    {"starting", bridge::LightState::kStarting},
+    {"no-network", bridge::LightState::kNoNetwork},
+    {"link-down", bridge::LightState::kRnetLinkDown},
+    {"no-client", bridge::LightState::kNoClient},
+    {"well", bridge::LightState::kAllIsWell},
+};
+
 const char* on_off(bool b) { return b ? "on" : "off"; }
 
 }  // namespace
 
 UsbCli::UsbCli(Print& out, Stream& in, rnet::Engine& engine, const rnet::ZoneModel& model,
-               uint32_t id_bit)
-    : out_(out), in_(in), engine_(engine), model_(model), id_bit_(id_bit) {}
+               bridge::StatusLight& status_light, uint32_t id_bit)
+    : out_(out),
+      in_(in),
+      engine_(engine),
+      model_(model),
+      status_light_(status_light),
+      id_bit_(id_bit) {}
 
 void UsbCli::begin() {
   out_.printf("\r\nRNET Bridge %s. Type 'help' for USB commands.\r\n", config::kFirmwareVersion);
@@ -150,6 +170,8 @@ void UsbCli::execute(char* line) {
     if (aptest_hook_ != nullptr) {
       aptest_hook_(out_, static_cast<int>(value));
     }
+  } else if (is("led")) {
+    preview_light(argv[1]);
   } else if ((is("on") || is("off")) && has_zone) {
     submit(rnet::CommandType::kSetPower, z, is("on") ? 1 : 0);
   } else if (is("src") && has_zone && parse_int(argv[2], -999, 999, value)) {
@@ -175,6 +197,28 @@ void UsbCli::execute(char* line) {
   } else {
     out_.print("unknown or incomplete command (try 'help')\r\n");
   }
+}
+
+void UsbCli::preview_light(const char* state) {
+  if (state != nullptr) {
+    if (std::strcmp(state, "auto") == 0) {
+      status_light_.end_preview();
+      out_.print("status light: showing the real state\r\n");
+      return;
+    }
+    for (const LightName& n : kLightNames) {
+      if (std::strcmp(state, n.name) == 0) {
+        status_light_.preview(n.state);
+        out_.printf("status light: previewing %s until 'led auto' or a reboot\r\n", n.name);
+        return;
+      }
+    }
+  }
+  out_.print("usage: led auto");
+  for (const LightName& n : kLightNames) {
+    out_.printf("|%s", n.name);
+  }
+  out_.print("\r\n");
 }
 
 void UsbCli::submit(rnet::CommandType type, uint8_t zone, int16_t value, rnet::ZoneParam param) {
@@ -235,6 +279,7 @@ void UsbCli::print_help() {
       "  state | stats            all zones and link | counters\r\n"
       "  net                      network status (interface, IP, Ethernet link, portal, heap)\r\n"
       "  wifiscan                 debug: list the Wi-Fi networks the board can see\r\n"
+      "  led <state> | led auto   preview a status light state ('led' lists them) | stop\r\n"
       "  on <z> | off <z>         zone power\r\n"
       "  src <z> <1-6>            select source\r\n"
       "  vol <z> <0-50>           set volume (raw; keypad shows x2)\r\n"

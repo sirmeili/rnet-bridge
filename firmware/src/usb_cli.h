@@ -6,13 +6,14 @@
 #include <Arduino.h>
 
 #include "rnet_engine.h"
+#include "status_light.h"
 #include "zone_model.h"
 
 class UsbCli {
  public:
   // Command ids carry `id_bit`, so main can route engine results back here (on_result).
   UsbCli(Print& out, Stream& in, rnet::Engine& engine, const rnet::ZoneModel& model,
-         uint32_t id_bit);
+         bridge::StatusLight& status_light, uint32_t id_bit);
 
   void begin();
   // Prints extra status lines for the `net` command (the network lives outside the CLI).
@@ -38,11 +39,14 @@ class UsbCli {
   void print_link();
   void print_stats();
   void print_help();
+  // The `led` command: previews a status light state. `state` is null if none was typed.
+  void preview_light(const char* state);
 
   Print& out_;
   Stream& in_;
   rnet::Engine& engine_;
   const rnet::ZoneModel& model_;
+  bridge::StatusLight& status_light_;
   uint32_t id_bit_;
   void (*status_hook_)(Print& out) = nullptr;
   void (*scan_hook_)(Print& out) = nullptr;
